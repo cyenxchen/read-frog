@@ -301,7 +301,7 @@ options:
         anthropic: Модели Claude, известные своей безопасностью и превосходными рассуждениями
         xai: ИИ-компания Илона Маска, предлагающая модели Grok с доступом к данным в реальном времени
         atlascloud: Единая OpenAI-совместимая платформа для новых моделей DeepSeek, Kimi, Qwen, Doubao, GLM и других
-        jalapenocloud: "Скидка 50~30% на Flash — фиксированно каждую неделю"
+        jalapenocloud: "Скидка 40% на GLM-5.3"
         ifapi: GPT, Claude, Gemini и другие модели от 10% официальной цены
         siliconflow: Высокопроизводительная платформа вывода для китайских и международных моделей
         tensdaq: Революционная MaaS-платформа с рыночным ценообразованием, устраняющая высокие фиксированные цены
@@ -429,6 +429,7 @@ options:
         lastSyncTime: Последняя синхронизация
         logout: Выйти
         logoutSuccess: Выполнен выход из аккаунта Google
+        unsupported: Синхронизация с Google Drive пока недоступна в этом браузере
         unresolved:
           title: Разрешение синхронизации конфигурации
           description: Локальная и удалённая конфигурации отличаются. Пожалуйста, выберите, какую версию сохранить для каждого поля.
@@ -625,6 +626,7 @@ options:
   floatingButton:
     title: Плавающая кнопка
     pageDescription: Выберите сторону плавающей кнопки, действие по клику и сайты, где её скрывать.
+    pageDescriptionWithoutClickAction: Выберите сторону плавающей кнопки и сайты, где её скрывать.
     demoImageAlt: Демо плавающей кнопки
     display:
       title: Отображение
@@ -1718,6 +1720,8 @@ speak:
   fetchingAudio: Генерация аудио...
   playingAudio: Воспроизведение аудио...
   failedToGenerateSpeech: Не удалось сгенерировать речь
+  failedToPlaySound: Не удалось воспроизвести звук
+  playbackBlocked: Safari воспроизводит звук только сразу после щелчка на странице. Попробуйте ещё раз.
   noTextSelected: Текст не выделен
   openaiNotConfigured: Провайдер OpenAI не настроен или не включён
   openaiApiKeyNotConfigured: API-ключ OpenAI не настроен

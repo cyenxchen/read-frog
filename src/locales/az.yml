@@ -302,7 +302,7 @@ options:
         anthropic: Təhlükəsizliyi və güclü mühakimə qabiliyyəti ilə tanınan Claude modelləri
         xai: Real vaxt məlumatlarına çıxışı olan Grok modellərini təqdim edən, Elon Musk tərəfindən qurulmuş süni intellekt şirkəti
         atlascloud: Yeni DeepSeek, Kimi, Qwen, Doubao, GLM və digər modellərə OpenAI ilə uyğun vahid çıxış
-        jalapenocloud: "Flash hər həftə sabit 50~30% endirimlə"
+        jalapenocloud: "GLM-5.3 40% endirim"
         ifapi: GPT, Claude, Gemini və digərləri, rəsmi qiymətin 10%-indən başlayaraq
         siliconflow: Çin və beynəlxalq modellər üçün yüksək məhsuldarlıqlı model icrası platforması
         tensdaq: Bazar əsasında qiymət qoyan, baha sabit tarifləri aradan qaldıran yenilikçi hərrac əsaslı süni intellekt MaaS platforması
@@ -430,6 +430,7 @@ options:
         lastSyncTime: Son sinxronlaşdırma vaxtı
         logout: Çıxış et
         logoutSuccess: Google hesabından çıxış edildi
+        unsupported: Google Drive sinxronlaşdırması bu brauzerdə hələ mövcud deyil
         unresolved:
           title: Konfiqurasiya sinxronlaşdırmasında ziddiyyətlərin həlli
           description: Yerli və uzaqdakı konfiqurasiyalar fərqlidir. Hər sahə üçün hansı versiyanın saxlanacağını seçin.
@@ -626,6 +627,7 @@ options:
   floatingButton:
     title: Üzən düymə
     pageDescription: Üzən düymənin hansı tərəfdə yerləşdiyini, kliklədikdə nə etdiyini və harada gizləndiyini təyin edin.
+    pageDescriptionWithoutClickAction: Üzən düymənin hansı tərəfdə yerləşdiyini və harada gizləndiyini təyin edin.
     demoImageAlt: Üzən düymə nümunəsi
     display:
       title: Görünüş
@@ -1723,6 +1725,8 @@ speak:
   fetchingAudio: Səs yaradılır...
   playingAudio: Səs oxudulur...
   failedToGenerateSpeech: Nitq yaratmaq mümkün olmadı
+  failedToPlaySound: Səsi səsləndirmək mümkün olmadı
+  playbackBlocked: Safari səsi yalnız səhifəyə klik etdikdən dərhal sonra səsləndirir. Yenidən cəhd edin.
   noTextSelected: Mətn seçilməyib
   openaiNotConfigured: OpenAI provayderi tənzimlənməyib və ya aktiv deyil
   openaiApiKeyNotConfigured: OpenAI API açarı təyin edilməyib

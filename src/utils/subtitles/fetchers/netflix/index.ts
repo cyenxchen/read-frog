@@ -13,7 +13,7 @@ import { NoSubtitlesError, OverlaySubtitlesError } from "@/utils/subtitles/error
 import { readTrackLanguagePreference } from "@/utils/subtitles/read-track-language-preference"
 import { pickByLanguage } from "@/utils/subtitles/track-language"
 import { postMessageRequest } from "../post-message-request"
-import { parseNetflixTtml } from "./ttml"
+import { parseTtml } from "../ttml"
 
 export type NetflixSubtitlesAction = "state" | "load" | "restore"
 
@@ -98,7 +98,7 @@ export class NetflixSubtitlesFetcher implements SubtitlesFetcher {
       throw new OverlaySubtitlesError(i18n.t("subtitles.errors.trackFileNotLoaded"))
     }
 
-    const parsed = parseNetflixTtml(response.ttml)
+    const parsed = parseTtml(response.ttml)
     if (!parsed.fragments.length) {
       throw new NoSubtitlesError()
     }

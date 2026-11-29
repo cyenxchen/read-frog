@@ -302,7 +302,7 @@ options:
         anthropic: 以安全性和推理能力著稱的 Claude 模型
         xai: 馬斯克的 AI 公司，提供具有即時資料存取能力的 Grok 模型
         atlascloud: 統一的 OpenAI 相容模型平台，提供 DeepSeek、Kimi、Qwen、豆包、GLM 等較新模型
-        jalapenocloud: "每週固定 Flash 打折"
+        jalapenocloud: "GLM-5.3 六折"
         ifapi: GPT、Claude、Gemini 等主流模型，最低官方價 1 折
         siliconflow: 針對中國和國際模型的高效能推理平台
         tensdaq: 革命性競價 AI MaaS 平台，價格由市場供需決定，告別高成本固定定價
@@ -430,6 +430,7 @@ options:
         lastSyncTime: 最後同步時間
         logout: 登出帳號
         logoutSuccess: 已登出 Google 帳號
+        unsupported: 此瀏覽器暫不支援 Google Drive 同步
         unresolved:
           title: 設定同步解決
           description: 本機與雲端設定存在差異，請選擇每個欄位要保留的版本。
@@ -626,6 +627,7 @@ options:
   floatingButton:
     title: 懸浮按鈕
     pageDescription: 設定懸浮按鈕停在哪一側、點擊後做什麼，以及在哪些網站不顯示。
+    pageDescriptionWithoutClickAction: 設定懸浮按鈕停在哪一側，以及在哪些網站不顯示。
     demoImageAlt: 懸浮按鈕示範
     display:
       title: 顯示
@@ -1728,6 +1730,8 @@ speak:
   fetchingAudio: 正在取得音訊…
   playingAudio: 正在播放音訊…
   failedToGenerateSpeech: 語音產生失敗
+  failedToPlaySound: 無法播放聲音
+  playbackBlocked: Safari 只在點擊頁面後的片刻內允許播放聲音，請再試一次。
   noTextSelected: 未選取文字
   openaiNotConfigured: 尚未設定或啟用 OpenAI 提供者
   openaiApiKeyNotConfigured: 尚未設定 OpenAI API 金鑰

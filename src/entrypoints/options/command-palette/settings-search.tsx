@@ -13,6 +13,7 @@ import {
 import { isHiddenForkSearchItem } from "@/utils/account-features/ui-policy"
 import { configAtom } from "@/utils/atoms/config"
 import { i18n } from "@/utils/i18n"
+import { hasSidePanel } from "@/utils/side-panel"
 import { buildTurnOnLink } from "../pages/advanced/simple-mode/links"
 import { useIsDifficultWordsOpen } from "../pages/difficult-words/access"
 import { commandPaletteOpenAtom } from "./atoms"
@@ -52,6 +53,7 @@ export function SettingsSearch() {
     for (const item of SEARCH_ITEMS) {
       if (isHiddenForkSearchItem(item)) continue
       if (item.gate === "difficultWords" && !isDifficultWordsOpen) continue
+      if (item.gate === "sidePanel" && !hasSidePanel()) continue
       const existing = groups.get(item.pageKey)
       if (existing) {
         existing.push(item)

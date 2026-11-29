@@ -301,7 +301,7 @@ options:
         anthropic: 安全性と推論能力に優れたClaudeモデル
         xai: リアルタイムデータアクセス可能なGrokモデルを提供するイーロン・マスクのAI企業
         atlascloud: DeepSeek、Kimi、Qwen、Doubao、GLMなどの新しめのモデルにOpenAI互換でアクセスできる統合プラットフォーム
-        jalapenocloud: "毎週定期的に Flash が 50~30% オフ"
+        jalapenocloud: "GLM-5.3 40% オフ"
         ifapi: GPT・Claude・Gemini など主要モデルを公式価格の最大 90% オフで
         siliconflow: 中国および国際モデル向けの高性能推論プラットフォーム
         tensdaq: 革命的入札型AI MaaSプラットフォーム、市場の需給で価格が決まり高コスト固定料金を排除
@@ -429,6 +429,7 @@ options:
         lastSyncTime: 最終同期時間
         logout: ログアウト
         logoutSuccess: Googleアカウントからログアウトしました
+        unsupported: このブラウザではまだ Google Drive 同期を利用できません
         unresolved:
           title: 設定の同期解決
           description: ローカルとリモートの設定が異なります。各フィールドについて、保持するバージョンを選択してください。
@@ -625,6 +626,7 @@ options:
   floatingButton:
     title: フローティングボタン
     pageDescription: フローティングボタンを表示する側、クリック時の動作、非表示にするサイトを設定します。
+    pageDescriptionWithoutClickAction: フローティングボタンを表示する側と、非表示にするサイトを設定します。
     demoImageAlt: フローティングボタンデモ
     display:
       title: 表示
@@ -1718,6 +1720,8 @@ speak:
   fetchingAudio: 音声を生成しています...
   playingAudio: 音声を再生しています...
   failedToGenerateSpeech: 音声生成に失敗しました
+  failedToPlaySound: 音声を再生できませんでした
+  playbackBlocked: Safari では、ページをクリックした直後しか音声を再生できません。もう一度お試しください。
   noTextSelected: テキストが選択されていません
   openaiNotConfigured: OpenAIプロバイダーが設定されていないか有効になっていません
   openaiApiKeyNotConfigured: OpenAI APIキーが設定されていません

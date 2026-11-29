@@ -302,7 +302,7 @@ options:
         anthropic: Claude models known for safety and reasoning excellence
         xai: Elon Musk's AI company offering Grok models with real-time data access
         atlascloud: Unified OpenAI-compatible access to newer DeepSeek, Kimi, Qwen, Doubao, GLM, and other models
-        jalapenocloud: "50~30% off Flash, fixed every week"
+        jalapenocloud: "GLM-5.3 40% off"
         ifapi: GPT, Claude, Gemini and more, from 10% of list price
         siliconflow: High-performance inference platform for Chinese and international models
         tensdaq: Revolutionary bidding AI MaaS platform with market-driven pricing, eliminating high-cost fixed pricing
@@ -430,6 +430,7 @@ options:
         lastSyncTime: Last sync at
         logout: Logout
         logoutSuccess: Logged out from Google account
+        unsupported: Google Drive sync isn't available in this browser yet
         unresolved:
           title: Configuration sync resolution
           description: Local and remote configurations differ. Please choose which version to keep for each field.
@@ -626,6 +627,7 @@ options:
   floatingButton:
     title: Floating Button
     pageDescription: Set which side the floating button sits on, what a click does, and where it stays hidden.
+    pageDescriptionWithoutClickAction: Set which side the floating button sits on and where it stays hidden.
     demoImageAlt: Floating button demo
     display:
       title: Display
@@ -1865,6 +1867,8 @@ speak:
   fetchingAudio: Generating audio...
   playingAudio: Playing audio...
   failedToGenerateSpeech: Failed to generate speech
+  failedToPlaySound: Couldn't play the sound
+  playbackBlocked: Safari plays sound only right after a click on the page. Please try again.
   noTextSelected: No text selected
   openaiNotConfigured: OpenAI provider is not configured or enabled
   openaiApiKeyNotConfigured: OpenAI API key is not configured

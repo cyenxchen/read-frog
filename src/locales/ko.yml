@@ -301,7 +301,7 @@ options:
         anthropic: 안전성과 추론 능력이 뛰어난 Claude 모델
         xai: 실시간 데이터 접근이 가능한 Grok 모델을 제공하는 일론 머스크의 AI 회사
         atlascloud: DeepSeek, Kimi, Qwen, Doubao, GLM 등 최신 모델에 OpenAI 호환 방식으로 접근하는 통합 플랫폼
-        jalapenocloud: "매주 정기적으로 Flash 50~30% 할인"
+        jalapenocloud: "GLM-5.3 40% 할인"
         ifapi: GPT, Claude, Gemini 등 주요 모델을 공식가 대비 최대 90% 할인
         siliconflow: 중국 및 국제 모델을 위한 고성능 추론 플랫폼
         tensdaq: 혁신적인 경매 AI MaaS 플랫폼으로 시장 수요와 공급에 따라 가격이 결정되어 고비용 고정 요금제를 없앰
@@ -429,6 +429,7 @@ options:
         lastSyncTime: 마지막 동기화 시간
         logout: 로그아웃
         logoutSuccess: Google 계정에서 로그아웃되었습니다
+        unsupported: 이 브라우저에서는 아직 Google Drive 동기화를 사용할 수 없습니다
         unresolved:
           title: 구성 동기화 해결
           description: 로컬 및 원격 구성이 다릅니다. 각 필드에 대해 유지할 버전을 선택하세요.
@@ -625,6 +626,7 @@ options:
   floatingButton:
     title: 플로팅 버튼
     pageDescription: 플로팅 버튼이 놓일 위치와 클릭 동작, 숨길 사이트를 설정하세요.
+    pageDescriptionWithoutClickAction: 플로팅 버튼이 놓일 위치와 숨길 사이트를 설정하세요.
     demoImageAlt: 플로팅 버튼 데모
     display:
       title: 표시
@@ -1718,6 +1720,8 @@ speak:
   fetchingAudio: 오디오 생성 중...
   playingAudio: 오디오 재생 중...
   failedToGenerateSpeech: 음성 생성 실패
+  failedToPlaySound: 소리를 재생하지 못했습니다
+  playbackBlocked: Safari는 페이지를 클릭한 직후에만 소리를 재생할 수 있습니다. 다시 시도하세요.
   noTextSelected: 텍스트가 선택되지 않았습니다
   openaiNotConfigured: OpenAI 공급자가 구성되지 않았거나 활성화되지 않았습니다
   openaiApiKeyNotConfigured: OpenAI API 키가 구성되지 않았습니다

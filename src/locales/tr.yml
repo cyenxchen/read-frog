@@ -301,7 +301,7 @@ options:
         anthropic: Güvenlik ve akıl yürütme mükemmelliğiyle tanınan Claude modelleri
         xai: Gerçek zamanlı veri erişimli Grok modelleri sunan Elon Musk'ın AI şirketi
         atlascloud: DeepSeek, Kimi, Qwen, Doubao ve GLM gibi yeni modellere OpenAI uyumlu birleşik erişim platformu
-        jalapenocloud: "Flash her hafta sabit %50~30 indirimli"
+        jalapenocloud: "GLM-5.3 %40 indirimli"
         ifapi: GPT, Claude, Gemini ve daha fazlası, resmi fiyatın %10'undan başlayan fiyatlarla
         siliconflow: Çin ve uluslararası modeller için yüksek performanslı çıkarım platformu
         tensdaq: Yüksek maliyetli sabit fiyatlandırmayı ortadan kaldıran pazar odaklı fiyatlandırma ile devrimci açık artırma AI MaaS platformu
@@ -429,6 +429,7 @@ options:
         lastSyncTime: Son senkronizasyon
         logout: Çıkış yap
         logoutSuccess: Google hesabından çıkış yapıldı
+        unsupported: Google Drive senkronizasyonu bu tarayıcıda henüz kullanılamıyor
         unresolved:
           title: Yapılandırma senkronizasyon çözümü
           description: Yerel ve uzak yapılandırmalar farklı. Lütfen her alan için hangi sürümün tutulacağını seçin.
@@ -625,6 +626,7 @@ options:
   floatingButton:
     title: Yüzen Buton
     pageDescription: Yüzen düğmenin hangi tarafta duracağını, tıklamanın ne yapacağını ve nerede gizleneceğini ayarlayın.
+    pageDescriptionWithoutClickAction: Yüzen düğmenin hangi tarafta duracağını ve nerede gizleneceğini ayarlayın.
     demoImageAlt: Yüzen buton demosu
     display:
       title: Görünüm
@@ -1718,6 +1720,8 @@ speak:
   fetchingAudio: Ses oluşturuluyor...
   playingAudio: Ses çalınıyor...
   failedToGenerateSpeech: Konuşma oluşturulamadı
+  failedToPlaySound: Ses çalınamadı
+  playbackBlocked: Safari yalnızca sayfaya tıkladıktan hemen sonra ses çalar. Lütfen yeniden deneyin.
   noTextSelected: Metin seçilmedi
   openaiNotConfigured: OpenAI sağlayıcısı yapılandırılmadı veya etkinleştirilmedi
   openaiApiKeyNotConfigured: OpenAI API anahtarı yapılandırılmadı

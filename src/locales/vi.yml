@@ -301,7 +301,7 @@ options:
         anthropic: Các mô hình Claude nổi tiếng về độ an toàn và khả năng suy luận xuất sắc
         xai: Công ty AI của Elon Musk cung cấp các mô hình Grok với truy cập dữ liệu thời gian thực
         atlascloud: Nền tảng hợp nhất tương thích OpenAI cho các mô hình mới như DeepSeek, Kimi, Qwen, Doubao và GLM
-        jalapenocloud: "Flash giảm 50~30% cố định mỗi tuần"
+        jalapenocloud: "GLM-5.3 giảm 40%"
         ifapi: GPT, Claude, Gemini và nhiều mô hình khác, chỉ từ 10% giá chính thức
         siliconflow: Nền tảng suy luận hiệu suất cao cho các mô hình Trung Quốc và quốc tế
         tensdaq: Nền tảng MaaS đấu giá AI cách mạng với giá thị trường, loại bỏ giá cố định cao
@@ -429,6 +429,7 @@ options:
         lastSyncTime: Đồng bộ lần cuối lúc
         logout: Đăng xuất
         logoutSuccess: Đã đăng xuất khỏi tài khoản Google
+        unsupported: Trình duyệt này chưa hỗ trợ đồng bộ Google Drive
         unresolved:
           title: Giải quyết đồng bộ cấu hình
           description: Cấu hình cục bộ và từ xa khác nhau. Vui lòng chọn phiên bản nào để giữ cho mỗi trường.
@@ -625,6 +626,7 @@ options:
   floatingButton:
     title: Nút nổi
     pageDescription: Đặt vị trí nút nổi, hành động khi nhấp và những trang web cần ẩn nút.
+    pageDescriptionWithoutClickAction: Đặt vị trí nút nổi và những trang web cần ẩn nút.
     demoImageAlt: Demo nút nổi
     display:
       title: Hiển thị
@@ -1718,6 +1720,8 @@ speak:
   fetchingAudio: Đang tạo âm thanh...
   playingAudio: Đang phát âm thanh...
   failedToGenerateSpeech: Không thể tạo giọng nói
+  failedToPlaySound: Không thể phát âm thanh
+  playbackBlocked: Safari chỉ phát âm thanh ngay sau khi bạn nhấp vào trang. Vui lòng thử lại.
   noTextSelected: Không có văn bản nào được chọn
   openaiNotConfigured: Nhà cung cấp OpenAI chưa được cấu hình hoặc chưa được bật
   openaiApiKeyNotConfigured: API key OpenAI chưa được cấu hình
