@@ -44,4 +44,24 @@ describe("account clients with the fork flag off", () => {
     expect(directFetch).not.toHaveBeenCalled()
     expect(proxyFetch).not.toHaveBeenCalled()
   })
+
+  it("blocks background auth and oRPC transport in Safari too", async () => {
+    vi.stubEnv("BROWSER", "safari")
+    try {
+      vi.resetModules()
+      const { backgroundAuthClient: safariBackgroundAuthClient } =
+        await import("@/utils/auth/background-auth-client")
+      const session = await safariBackgroundAuthClient.getSession({
+        query: { disableCookieCache: true },
+      })
+      expect(session.data).toBeNull()
+      await expect(backgroundOrpcClient.hostedAi.status({})).rejects.toThrow(
+        "Account features are disabled",
+      )
+      expect(directFetch).not.toHaveBeenCalled()
+      expect(proxyFetch).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
 })

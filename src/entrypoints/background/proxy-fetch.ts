@@ -3,11 +3,14 @@ import type { ProxyResponse } from "@/types/proxy-fetch"
 import { AUTH_COOKIE_PATTERNS } from "@read-frog/definitions"
 import { browser, storage } from "#imports"
 import { env } from "@/env"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
+import { fetchWithSessionToken, onSessionCookiesChange } from "@/utils/auth/safari-session"
+import { bytesToBase64 } from "@/utils/base64"
 import { AUTH_CACHE_GROUP_KEY, DEFAULT_PROXY_CACHE_TTL_MS } from "@/utils/constants/proxy-fetch"
 import { createLogger } from "@/utils/logging/logger"
 import { onMessage } from "@/utils/message"
 import { SessionCacheGroupRegistry } from "../../utils/session-cache/session-cache-group-registry"
-import { clearDifficultWordsAccessCache, clearDifficultWordsOutbox } from "./difficult-words"
+import { clearDifficultWordsAccessCache, noteDifficultWordsAccount } from "./difficult-words"
 import { clearHostedAiStatusCache } from "./hosted-ai-status"
 
 const log = createLogger("background/proxy-fetch")
@@ -15,19 +18,6 @@ const log = createLogger("background/proxy-fetch")
 // Last-seen auth cookie values, kept in session storage so the comparison
 // survives service-worker restarts (cleared with the browser session)
 const AUTH_COOKIE_LAST_SEEN_KEY = "session:proxyFetchAuthCookieLastSeen"
-
-function encodeArrayBufferToBase64(buffer: ArrayBuffer) {
-  const bytes = new Uint8Array(buffer)
-  let binary = ""
-  const chunkSize = 0x8000
-
-  for (let index = 0; index < bytes.length; index += chunkSize) {
-    const chunk = bytes.subarray(index, index + chunkSize)
-    binary += String.fromCharCode(...chunk)
-  }
-
-  return btoa(binary)
-}
 
 export function proxyFetch() {
   // Simplified: No need for in-memory Map, CacheRegistry handles everything
@@ -59,7 +49,7 @@ export function proxyFetch() {
   if (browser.cookies?.onChanged) {
     browser.cookies.onChanged.addListener(async (changeInfo?: Browser.cookies.CookieChangeInfo) => {
       // Safari calls this with no argument (webkit.org/b/267514), so there's no
-      // telling which cookie changed.
+      // telling which cookie changed. It watches its own way, below.
       if (!changeInfo) return
 
       const { cookie, removed, cause } = changeInfo
@@ -117,9 +107,18 @@ export function proxyFetch() {
         log.error("Failed to invalidate auth cache", { error }),
       )
       // Only here, not on a granted permission below: the account is the same then.
-      clearDifficultWordsOutbox().catch((error) =>
-        log.error("Failed to clear the difficult-words records", { error }),
+      void noteDifficultWordsAccount()
+    })
+  }
+
+  // Safari reads the session cookies again whenever any cookie changes, and
+  // does what the listener above does when they are not the ones it last saw.
+  if (ACCOUNT_FEATURES_ENABLED && import.meta.env.BROWSER === "safari") {
+    onSessionCookiesChange(() => {
+      invalidateAuthCache().catch((error) =>
+        log.error("Failed to invalidate auth cache", { error }),
       )
+      void noteDifficultWordsAccount()
     })
   }
 
@@ -213,7 +212,12 @@ export function proxyFetch() {
       await invalidateCache(cacheGroupKey)
     }
 
-    const response = await fetch(url, {
+    // In Safari a request to the API carries the session itself.
+    const response = await (
+      ACCOUNT_FEATURES_ENABLED && import.meta.env.BROWSER === "safari"
+        ? fetchWithSessionToken
+        : fetch
+    )(url, {
       method: finalMethod,
       headers: headers ? new Headers(headers) : undefined,
       body,
@@ -224,7 +228,7 @@ export function proxyFetch() {
     const responseHeaders: [string, string][] = [...response.headers.entries()]
     const responseBody =
       responseType === "base64"
-        ? encodeArrayBufferToBase64(await response.arrayBuffer())
+        ? bytesToBase64(new Uint8Array(await response.arrayBuffer()))
         : await response.text()
 
     const result = {

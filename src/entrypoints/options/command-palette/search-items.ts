@@ -23,8 +23,9 @@ export interface SearchItem {
   /**
    * Found only while its section is shown. difficultWords: while the feature is open to the
    * account (in testing, its page is hidden too). sidePanel: in browsers with a side panel.
+   * pdfViewerButton: in browsers whose own PDF viewer can show the button.
    */
-  gate?: "difficultWords" | "sidePanel"
+  gate?: "difficultWords" | "sidePanel" | "pdfViewerButton"
 }
 
 type SearchItemDefinition = Omit<SearchItem, "titleKey" | "descriptionKey" | "pageKey"> & {
@@ -427,7 +428,38 @@ export const SEARCH_ITEMS: SearchItem[] = [
     pageKey: "options.translation.title",
   },
 
+  // PDF page
+  {
+    sectionId: "pdf-translate",
+    route: "/pdf",
+    titleKey: "options.pdf.translate.title",
+    descriptionKey: "options.pdf.translate.description",
+    pageKey: "options.pdf.title",
+  },
+  {
+    sectionId: "pdf-read",
+    route: "/pdf",
+    titleKey: "options.pdf.read.title",
+    descriptionKey: "options.pdf.read.description",
+    pageKey: "options.pdf.title",
+  },
+  {
+    sectionId: "pdf-viewer-button",
+    route: "/pdf",
+    gate: "pdfViewerButton",
+    titleKey: "options.pdf.read.viewerButton.title",
+    descriptionKey: "options.pdf.read.viewerButton.description",
+    pageKey: "options.pdf.title",
+  },
+
   // Floating Button page
+  {
+    sectionId: "floating-button-visible",
+    route: "/floating-button",
+    titleKey: "options.floatingButton.display.visible.title",
+    descriptionKey: "options.floatingButton.display.visible.description",
+    pageKey: "options.floatingButton.title",
+  },
   {
     sectionId: "floating-button-side",
     route: "/floating-button",
@@ -473,6 +505,13 @@ export const SEARCH_ITEMS: SearchItem[] = [
     route: "/selection-toolbar",
     titleKey: "options.selectionToolbar.annotation.title",
     descriptionKey: "options.selectionToolbar.annotation.enable.description",
+    pageKey: "options.selectionToolbar.title",
+  },
+  {
+    sectionId: "selection-toolbar-visible",
+    route: "/selection-toolbar",
+    titleKey: "options.selectionToolbar.display.visible.title",
+    descriptionKey: "options.selectionToolbar.display.visible.description",
     pageKey: "options.selectionToolbar.title",
   },
   {

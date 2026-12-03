@@ -113,9 +113,22 @@ options:
     features: 기능
     translation: 번역
     product: 제품
+  pdf:
+    title: "PDF"
+    pageDescription: "Read Frog 웹사이트에서 PDF를 번역하거나 Read Frog 도구로 읽을 수 있습니다."
+    demoImageAlt: "브라우저 내장 PDF 뷰어, 오른쪽 위에 'Read Frog에서 열기' 버튼이 있습니다"
+    open: "열기"
+    translate:
+      title: "PDF 번역"
+      description: "수식, 표, 이미지를 그대로 둔 채 PDF 전체를 번역하고, 온라인에서 원문과 나란히 읽습니다."
+    read:
+      title: "PDF 읽기"
+      description: "컴퓨터의 PDF를 Read Frog PDF 리더에서 열면 텍스트를 선택해 번역할 수 있습니다. PDF는 브라우저에만 보관되며 업로드되지 않습니다."
+      viewerButton:
+        title: "브라우저 내장 PDF 뷰어에 'Read Frog에서 열기' 버튼 표시"
+        description: "확장 프로그램은 브라우저 내장 PDF 뷰어 안에서 작동하지 않습니다. 이 버튼을 누르면 같은 PDF를 Read Frog PDF 리더에서 엽니다."
   tools:
     translationHub: 번역 허브
-    pdfTranslation: PDF 번역
   product:
     roadmap: 로드맵
   helpAndCommunity:
@@ -128,7 +141,7 @@ options:
       description: 문서를 읽고 Read Frog 사용법을 알아보세요
     email:
       title: 이메일 문의
-      description: contact@readfrog.app 으로 팀에 직접 연락하세요
+      description: support@readfrog.app 으로 팀에 직접 연락하세요
     featureRequest:
       title: 기능 제안
       description: 아이디어를 제안하고 다음에 개발할 기능에 투표하세요
@@ -630,6 +643,9 @@ options:
     demoImageAlt: 플로팅 버튼 데모
     display:
       title: 표시
+      visible:
+        title: "플로팅 버튼 표시"
+        description: "웹페이지 가장자리에 플로팅 버튼을 표시합니다"
       side:
         title: 버튼 위치
         description: 플로팅 버튼을 페이지 어느 쪽에 고정할지 선택합니다
@@ -680,6 +696,9 @@ options:
         providerDescription: 저장 제안을 만드는 AI 제공업체
     display:
       title: 표시
+      visible:
+        title: "툴바 표시"
+        description: "텍스트를 선택하면 툴바를 엽니다. 꺼도 단축키와 컨텍스트 메뉴는 계속 사용할 수 있습니다"
       placement:
         title: 위치
         description: 선택한 텍스트의 어느 쪽에 툴바를 표시할지 선택합니다. 선택한 쪽에 공간이 없으면 반대쪽에 표시합니다
@@ -1725,11 +1744,19 @@ speak:
   noTextSelected: 텍스트가 선택되지 않았습니다
   openaiNotConfigured: OpenAI 공급자가 구성되지 않았거나 활성화되지 않았습니다
   openaiApiKeyNotConfigured: OpenAI API 키가 구성되지 않았습니다
+pdfViewerButton:
+  open: "Read Frog에서 열기"
+  opening: "여는 중…"
+  hide: "이 페이지에서 숨기기"
+  openReader: "PDF 리더 열기"
+  readerHint: "Read Frog PDF 리더에서는 텍스트를 선택해 번역, 사전, 문장 구조 분석, 읽기를 사용할 수 있습니다."
+  failed: "여기서는 이 PDF를 읽을 수 없습니다. 다운로드한 뒤 PDF 리더에서 여세요."
+  tooLarge: "이 PDF는 100MB를 넘습니다. 다운로드한 뒤 PDF 리더에서 여세요."
 hideMenu:
   untilReload: 페이지를 새로고침할 때까지
   onSite: $1에서
   onAllSites: 모든 사이트에서
-  restoreHint: "'$1' 또는 '$2'에서 다시 켤 수 있습니다."
+  restoreHint: "'$1'에서 다시 표시할 수 있습니다."
 action:
   copy: 복사
   copied: 복사됨

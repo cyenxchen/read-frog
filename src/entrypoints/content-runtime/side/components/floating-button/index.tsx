@@ -386,6 +386,7 @@ export default function FloatingButton() {
     isFullscreen ||
     isHiddenUntilReload ||
     !isFeatureOn(config, "floatingButton") ||
+    !floatingButton.visible ||
     floatingButton.disabledFloatingButtonPatterns.some((pattern) =>
       urlMatchesPattern(window.location.href, pattern),
     )
@@ -533,7 +534,7 @@ function FloatingButtonCloseMenu({
   }
 
   const handleHideOnAllSites = () => {
-    void setFloatingButton({ ...floatingButton, enabled: false })
+    void setFloatingButton({ ...floatingButton, visible: false })
   }
 
   return (

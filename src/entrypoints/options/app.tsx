@@ -32,6 +32,10 @@ const TranslationPage = lazy(() =>
 const VideoSubtitlesPage = lazy(() =>
   import("./pages/video-subtitles").then((module) => ({ default: module.VideoSubtitlesPage })),
 )
+const PdfPage =
+  !import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED
+    ? lazy(() => import("./pages/pdf").then((module) => ({ default: module.PdfPage })))
+    : () => <Navigate to="/" replace />
 const FloatingButtonPage = lazy(() =>
   import("./pages/floating-button").then((module) => ({ default: module.FloatingButtonPage })),
 )
@@ -164,6 +168,7 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/selection-toolbar": SelectionToolbarPage,
   "/context-menu": ContextMenuPage,
   "/input-translation": InputTranslationPage,
+  "/pdf": PdfPage,
   "/tts": TextToSpeechPage,
   "/difficult-words": DifficultWordsPage,
   "/advanced": AdvancedRedirect,

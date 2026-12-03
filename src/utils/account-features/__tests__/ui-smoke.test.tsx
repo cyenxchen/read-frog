@@ -6,6 +6,7 @@ import { createStore, Provider } from "jotai"
 import { MemoryRouter } from "react-router"
 import { afterEach, expect, it, vi } from "vitest"
 import { browser } from "#imports"
+import SideApp from "@/entrypoints/content-runtime/side/app"
 import { AppSidebar } from "@/entrypoints/options/app-sidebar"
 import { FeaturesNav } from "@/entrypoints/options/app-sidebar/features-nav"
 import { SettingsNav } from "@/entrypoints/options/app-sidebar/settings-nav"
@@ -139,6 +140,10 @@ vi.mock("@/entrypoints/popup/components/translation-hub-button", () => ({
   TranslationHubButton: () => <button type="button">Translation Hub button</button>,
 }))
 vi.mock("@/entrypoints/popup/components/translation-mode-selector", () => ({ default: () => null }))
+vi.mock("@/entrypoints/content-runtime/side/main", () => ({ shadowWrapper: document.body }))
+vi.mock("@/entrypoints/content-runtime/side/components/floating-button", () => ({
+  default: () => null,
+}))
 
 const clients: QueryClient[] = []
 function mount(element: ReactNode, type = "update") {
@@ -355,9 +360,24 @@ it("command palette hides all account sections while keeping ordinary settings",
     screen.getByText("options.translation.preference.translationMode.title"),
   ).toBeInTheDocument()
 })
-it("sidebar hides the PDF external link", () => {
-  mount(<FeaturesNav />)
-  expect(screen.queryByText("options.tools.pdfTranslation")).not.toBeInTheDocument()
+it("hides the PDF options page, search entries and PDF viewer button", () => {
+  Object.defineProperty(document, "contentType", { configurable: true, value: "application/pdf" })
+  try {
+    mount(
+      <>
+        <FeaturesNav />
+        <SettingsSearch />
+        <SideApp portalContainer={document.body} />
+      </>,
+    )
+    expect.soft(screen.queryByText("options.pdf.title")).not.toBeInTheDocument()
+    expect.soft(screen.queryByText("options.pdf.translate.title")).not.toBeInTheDocument()
+    expect.soft(screen.queryByText("options.pdf.read.title")).not.toBeInTheDocument()
+    expect.soft(screen.queryByText("options.pdf.read.viewerButton.title")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("pdf-viewer-button")).not.toBeInTheDocument()
+  } finally {
+    Reflect.deleteProperty(document, "contentType")
+  }
 })
 it.each(["update", "announcement"])("ordinary %s posts still appear in both surfaces", (type) => {
   mount(

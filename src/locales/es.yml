@@ -113,9 +113,22 @@ options:
     features: Funciones
     translation: Traducción
     product: Producto
+  pdf:
+    title: "PDF"
+    pageDescription: "Traduce PDF, o léelos con las herramientas de Read Frog, en el sitio web de Read Frog."
+    demoImageAlt: "El visor de PDF del navegador, con el botón «Abrir en Read Frog» arriba a la derecha"
+    open: "Abrir"
+    translate:
+      title: "Traducir PDF"
+      description: "Traduce un PDF entero con las fórmulas, tablas e imágenes en su sitio, y léelo en línea junto al original."
+    read:
+      title: "Leer PDF"
+      description: "Abre un PDF de tu ordenador en el lector de PDF de Read Frog, donde al seleccionar texto se traduce. El PDF se queda en tu navegador y nunca se sube."
+      viewerButton:
+        title: "Mostrar «Abrir en Read Frog» en el visor de PDF del navegador"
+        description: "La extensión no funciona dentro del visor de PDF integrado en el navegador. Este botón abre el mismo PDF en el lector de PDF de Read Frog."
   tools:
     translationHub: Centro de traducción
-    pdfTranslation: Traducción de PDF
   product:
     roadmap: Hoja de ruta
   helpAndCommunity:
@@ -128,7 +141,7 @@ options:
       description: Lee la documentación y aprende a usar Read Frog
     email:
       title: Escríbenos
-      description: Contacta directamente con el equipo en contact@readfrog.app
+      description: Contacta directamente con el equipo en support@readfrog.app
     featureRequest:
       title: Sugerir una función
       description: Propón una idea y vota lo que el equipo construirá a continuación
@@ -631,6 +644,9 @@ options:
     demoImageAlt: Demostración del botón flotante
     display:
       title: Visualización
+      visible:
+        title: "Mostrar botón flotante"
+        description: "Muestra el botón en el borde de las páginas web"
       side:
         title: Lado del botón
         description: Elige en qué lado de la página se fija el botón flotante
@@ -681,6 +697,9 @@ options:
         providerDescription: El proveedor de IA que genera la sugerencia
     display:
       title: Visualización
+      visible:
+        title: "Mostrar barra"
+        description: "Abre la barra al seleccionar texto. Desactivada, sus atajos y el menú contextual siguen funcionando"
       placement:
         title: Posición
         description: Elige en qué lado del texto seleccionado aparece la barra de selección. Si el lado elegido no tiene espacio, aparece en el otro
@@ -1730,11 +1749,19 @@ speak:
   noTextSelected: No hay texto seleccionado
   openaiNotConfigured: El proveedor OpenAI no está configurado o activado
   openaiApiKeyNotConfigured: La clave API de OpenAI no está configurada
+pdfViewerButton:
+  open: "Abrir en Read Frog"
+  opening: "Abriendo…"
+  hide: "Ocultar en esta página"
+  openReader: "Abrir el lector de PDF"
+  readerHint: "En el lector de PDF de Read Frog, selecciona texto para traducirlo, buscarlo en el Diccionario, hacer un Análisis de oraciones o leerlo en voz alta."
+  failed: "No se pudo leer este PDF aquí. Descárgalo y ábrelo en el lector de PDF."
+  tooLarge: "Este PDF pesa más de 100 MB. Descárgalo y ábrelo en el lector de PDF."
 hideMenu:
   untilReload: Hasta que recargue la página
   onSite: En $1
   onAllSites: En todos los sitios
-  restoreHint: "Se puede volver a activar en $1 o en $2."
+  restoreHint: "Se puede volver a mostrar en $1."
 action:
   copy: Copiar
   copied: Copiado

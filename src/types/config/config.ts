@@ -80,7 +80,14 @@ const selectionToolbarAnnotationSchema = z
 // Text selection toolbar schema
 const selectionToolbarSchema = z
   .object({
+    // Simple mode's switch: off, the toolbar, its keys and its actions are as if
+    // they were not installed.
     enabled: z.boolean(),
+    // Whether the toolbar opens on a selection, which its × menu and its options
+    // page switch. Hidden, everything else stays: the keys, the context menu and
+    // the popovers they open. `.default()` lets a config stored before v135 parse
+    // in UI contexts that load ahead of the background migration.
+    visible: z.boolean().default(true),
     disabledSelectionToolbarPatterns: z.array(z.string()),
     opacity: z.number().min(MIN_SELECTION_OVERLAY_OPACITY).max(MAX_SELECTION_OVERLAY_OPACITY),
     // `.default()` lets a config stored before v128 parse in UI contexts that
@@ -142,6 +149,16 @@ const difficultWordsSchema = z
     lookupActionId: z.string().nonempty().default(BUILT_IN_DICTIONARY_ACTION_ID),
   })
   .default(() => ({ enabled: true, lookupActionId: BUILT_IN_DICTIONARY_ACTION_ID }))
+
+// PDFs. `.default()` lets a config stored before v136 parse in UI contexts that
+// load ahead of the background migration.
+const pdfSchema = z
+  .object({
+    // Whether the browser's own PDF viewer shows the "Open in Read Frog" button,
+    // which hands the PDF to the website's PDF reader.
+    viewerButton: z.boolean(),
+  })
+  .default({ viewerButton: true })
 
 // side content schema
 const sideContentSchema = z.object({
@@ -255,6 +272,7 @@ export const configSchema = z
     glossary: glossaryConfigSchema,
     builtInAi: builtInAiConfigSchema,
     difficultWords: difficultWordsSchema,
+    pdf: pdfSchema,
   })
   .superRefine((data, ctx) => {
     for (const featureKey of FEATURE_KEYS) {

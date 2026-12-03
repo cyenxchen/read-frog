@@ -21,6 +21,7 @@ import {
   sourceTrackAtom,
   subtitlesStore,
 } from "@/entrypoints/subtitles.content/atoms"
+import { aiFetcherFactories } from "@/entrypoints/subtitles.content/platforms/ai-fetcher"
 import { createYoutubeSubtitlesAdapter } from "@/entrypoints/subtitles.content/platforms/youtube"
 import { SubtitlesSidebarItem } from "@/entrypoints/subtitles.content/ui/subtitles-settings-panel/components/subtitles-sidebar-item"
 import { configAtom } from "@/utils/atoms/config"
@@ -133,9 +134,10 @@ it("YouTube has native subtitles without constructing an AI fetcher", () => {
     platform: "youtube",
     selectors: { video: "video", playerContainer: "#player" },
     events: {},
-    createAiSubtitlesContext: () => null,
+    createAiSubtitlesContext: async () => null,
   })
   expect(adapter.supportsAiSubtitles).toBe(false)
+  expect(aiFetcherFactories({ createAiSubtitlesContext: async () => null })).toEqual({})
 })
 it("guide reports the hidden Notebase step complete without saved completion data", async () => {
   expect(await getGuideDictionaryNotebaseState()).toEqual({ completed: true })

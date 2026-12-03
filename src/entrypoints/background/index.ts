@@ -40,6 +40,7 @@ import { initMockData } from "./mock-data"
 import { newUserGuide } from "./new-user-guide"
 import { setupNotebasePendingSaveProcessor } from "./notebase-pending-save"
 import { setupPageTranslationHandlers } from "./page-translation"
+import { setupPdfReaderHandoff } from "./pdf-reader-handoff"
 import { proxyFetch } from "./proxy-fetch"
 import { setupSelectionToolbarHiddenUntilReload } from "./selection-toolbar-hidden"
 import { setupSidePanelMessageHandler } from "./side-panel"
@@ -176,6 +177,7 @@ export default defineBackground({
       setupDifficultWordsHandlers()
       setupEdgeTTSMessageHandlers()
       setupTTSPlaybackMessageHandlers()
+      setupPdfReaderHandoff()
     }
     void initMockData()
 

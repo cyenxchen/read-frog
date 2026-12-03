@@ -113,9 +113,22 @@ options:
     features: Özellikler
     translation: Çeviri
     product: Ürün
+  pdf:
+    title: "PDF"
+    pageDescription: "PDF'leri Read Frog web sitesinde çevirin ya da Read Frog araçlarıyla okuyun."
+    demoImageAlt: 'Tarayıcının kendi PDF görüntüleyicisi, sağ üstte "Read Frog''da aç" düğmesiyle'
+    open: "Aç"
+    translate:
+      title: "PDF çevir"
+      description: "Formülleri, tabloları ve görselleri yerinde tutarak PDF'nin tamamını çevirin, ardından çevrimiçi olarak orijinalle yan yana okuyun."
+    read:
+      title: "PDF oku"
+      description: "Bilgisayarınızdaki bir PDF'yi Read Frog PDF okuyucuda açın; seçtiğiniz metin çevrilir. PDF tarayıcınızda kalır, hiçbir yere yüklenmez."
+      viewerButton:
+        title: 'Tarayıcının PDF görüntüleyicisinde "Read Frog''da aç" düğmesini göster'
+        description: "Uzantı, tarayıcının yerleşik PDF görüntüleyicisinde çalışamaz. Bu düğme aynı PDF'yi Read Frog PDF okuyucuda açar."
   tools:
     translationHub: Çeviri Merkezi
-    pdfTranslation: PDF çevirisi
   product:
     roadmap: Yol Haritası
   helpAndCommunity:
@@ -128,7 +141,7 @@ options:
       description: Belgeleri okuyun ve Read Frog'u nasıl kullanacağınızı öğrenin
     email:
       title: Bize e-posta gönderin
-      description: Ekibe doğrudan contact@readfrog.app adresinden ulaşın
+      description: Ekibe doğrudan support@readfrog.app adresinden ulaşın
     featureRequest:
       title: Özellik önerisi
       description: Bir fikir önerin ve ekibin sırada ne geliştireceğini oylayın
@@ -630,6 +643,9 @@ options:
     demoImageAlt: Yüzen buton demosu
     display:
       title: Görünüm
+      visible:
+        title: "Yüzen butonu göster"
+        description: "Butonu web sayfalarının kenarında gösterir"
       side:
         title: Düğme tarafı
         description: Yüzen düğmenin sayfanın hangi kenarına sabitleneceğini seçin
@@ -680,6 +696,9 @@ options:
         providerDescription: Öneriyi üreten yapay zekâ sağlayıcısı
     display:
       title: Görünüm
+      visible:
+        title: "Araç çubuğunu göster"
+        description: "Metin seçtiğinizde araç çubuğunu açar. Kapalıyken kısayolları ve bağlam menüsü çalışmaya devam eder"
       placement:
         title: Konum
         description: Araç çubuğunun seçili metnin hangi tarafında görüneceğini seçin. Seçilen tarafta yer yoksa diğer tarafta görünür
@@ -1725,11 +1744,19 @@ speak:
   noTextSelected: Metin seçilmedi
   openaiNotConfigured: OpenAI sağlayıcısı yapılandırılmadı veya etkinleştirilmedi
   openaiApiKeyNotConfigured: OpenAI API anahtarı yapılandırılmadı
+pdfViewerButton:
+  open: "Read Frog'da aç"
+  opening: "Açılıyor…"
+  hide: "Bu sayfada gizle"
+  openReader: "PDF okuyucuyu aç"
+  readerHint: "Read Frog PDF okuyucuda metin seçerek çevirebilir, Sözlük'te arayabilir, Cümle Analizi yapabilir ya da sesli okutabilirsiniz."
+  failed: "Bu PDF burada okunamadı. İndirip PDF okuyucuda açın."
+  tooLarge: "Bu PDF 100 MB'tan büyük. İndirip PDF okuyucuda açın."
 hideMenu:
   untilReload: Sayfayı yenileyene kadar
   onSite: $1 sitesinde
   onAllSites: Tüm sitelerde
-  restoreHint: "$1 veya $2 bölümünden yeniden açabilirsiniz."
+  restoreHint: "$1 bölümünden yeniden gösterebilirsiniz."
 action:
   copy: Kopyala
   copied: Kopyalandı
