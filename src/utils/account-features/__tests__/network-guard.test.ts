@@ -9,7 +9,7 @@ vi.mock("@/utils/message", () => ({ sendMessage: proxyFetch }))
 
 const directFetch = vi.fn<typeof fetch>()
 vi.stubGlobal("fetch", directFetch)
-const { authClient } = await import("@/utils/auth/auth-client")
+const { authClient, uncachedAuthFetch } = await import("@/utils/auth/auth-client")
 const { backgroundAuthClient } = await import("@/utils/auth/background-auth-client")
 const { backgroundOrpcClient } = await import("@/utils/orpc/background-client")
 const { orpcClient } = await import("@/utils/orpc/client")
@@ -32,6 +32,13 @@ describe("account clients with the fork flag off", () => {
   ] as const)("%s returns a null session without transport", async (_name, client) => {
     const session = await client.getSession({ query: { disableCookieCache: true } })
     expect(session.data).toBeNull()
+    expect(directFetch).not.toHaveBeenCalled()
+    expect(proxyFetch).not.toHaveBeenCalled()
+  })
+
+  it("uncached auth fetch returns null without transport", async () => {
+    const response = await uncachedAuthFetch("/api/identity/signed-in-browsers/list")
+    expect(await response.json()).toBeNull()
     expect(directFetch).not.toHaveBeenCalled()
     expect(proxyFetch).not.toHaveBeenCalled()
   })
