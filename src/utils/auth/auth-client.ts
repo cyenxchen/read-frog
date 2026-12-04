@@ -43,6 +43,14 @@ function createCustomFetch(cacheConfig?: CacheConfig) {
 const createAccountFetch = (cacheConfig?: CacheConfig) =>
   guardedAuthFetch(createCustomFetch(cacheConfig)) // fork:account-off
 
+/**
+ * `authClient`'s fetch without the background's cache, which keeps a GET for a
+ * day and clears it only when this browser's own session cookie changes. Pass it
+ * as `customFetchImpl` for a request whose answer changes without that, such as
+ * which browsers the account is signed in on.
+ */
+export const uncachedAuthFetch = createAccountFetch() // fork:account-off
+
 export const authClient = createAuthClient({
   baseURL: env.WXT_API_URL,
   basePath: AUTH_BASE_PATH,
