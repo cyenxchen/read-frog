@@ -26,7 +26,7 @@ export function filterAccountFeaturesFromAiPrompt(
     .replace("Read Frog's built-in AI, or ", "")
     .replace(/^With Read Frog's built-in AI:.*\n/m, "")
     .replace(
-      " (the built-in Sentence Analysis and Improve Writing start with one, so the Notebase keeps the sentence)",
+      " Add one when the Notebase should keep the selection next to the answer (the built-in Sentence Analysis and Improve Writing start with one, so it keeps the sentence).",
       "",
     )
     .replace(/^### Notebase tab\nOptionally saves every result[^\n]*\n\n/m, "")

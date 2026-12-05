@@ -81,7 +81,10 @@ const SimpleModePage = lazy(() =>
 function AdvancedRedirect() {
   return <Navigate to="/advanced/glossary" replace />
 }
-const GiftPage = lazy(() => import("./pages/gift").then((module) => ({ default: module.GiftPage })))
+const GiftPage =
+  !import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED
+    ? lazy(() => import("./pages/gift").then((module) => ({ default: module.GiftPage })))
+    : () => <Navigate to="/" replace />
 const HelpAndCommunityPage = lazy(() =>
   import("./pages/help-and-community").then((module) => ({ default: module.HelpAndCommunityPage })),
 )

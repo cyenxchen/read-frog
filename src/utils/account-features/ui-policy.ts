@@ -1,4 +1,4 @@
-import { CUSTOM_ACTION_NOTEBASE_SECTION_ID } from "@/utils/navigation"
+import { CUSTOM_ACTION_NOTEBASE_SECTION_ID, SITE_INTROS_SECTION_ID } from "@/utils/navigation"
 import { ACCOUNT_FEATURES_ENABLED } from "./flag"
 
 export function shouldOpenInstallGuide(): boolean {
@@ -12,6 +12,7 @@ export const HIDDEN_ACCOUNT_SECTION_IDS: ReadonlySet<string> = new Set(
     ? []
     : [
         CUSTOM_ACTION_NOTEBASE_SECTION_ID,
+        SITE_INTROS_SECTION_ID,
         "beta-experience",
         "built-in-ai-usage",
         "difficult-words-shortcut",

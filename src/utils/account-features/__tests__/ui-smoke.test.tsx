@@ -273,6 +273,8 @@ it("hides retired fork features and server-backed pages from settings, sidebar a
     "options.difficultWords.title",
     "difficultWords.scan",
     "options.shortcuts.difficultWords.title",
+    "options.simpleMode.tips.title",
+    "options.simpleMode.tips.siteIntros.title",
   ]) {
     expect.soft(screen.queryByText(title)).not.toBeInTheDocument()
   }
@@ -316,6 +318,7 @@ it("hides retired fork features from settings search", () => {
     "options.shortcuts.difficultWords.title",
     "options.difficultWords.enable.title",
     "options.tts.speech.rate.title",
+    "options.simpleMode.tips.siteIntros.title",
   ]) {
     expect.soft(screen.queryByText(title)).not.toBeInTheDocument()
   }

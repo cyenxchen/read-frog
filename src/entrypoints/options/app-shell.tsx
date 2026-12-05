@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { SidebarInset } from "@/components/ui/base-ui/sidebar"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag" // fork:account-off
 import { AppSidebar } from "./app-sidebar"
 import { NarrowTopBar } from "./narrow-top-bar"
 import { GiftDialog } from "./pages/gift/gift-dialog"
@@ -17,7 +18,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NarrowTopBar />
         {children}
       </SidebarInset>
-      <GiftDialog />
+      {/* // fork:account-off */}
+      {!import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED && <GiftDialog />}
     </>
   )
 }

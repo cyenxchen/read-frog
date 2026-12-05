@@ -1,6 +1,7 @@
 import type { GiftStatus } from "@read-frog/api-contract"
 import { useQuery } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag" // fork:account-off
 import { authClient } from "@/utils/auth/auth-client"
 import { orpc } from "@/utils/orpc/client"
 import { giftDialogHoldsWhatsNew, giftDialogOpenedThisLoadAtom } from "./gift-state"
@@ -25,12 +26,17 @@ export function useGiftStatus(): GiftStatusResult {
   const query = useQuery(
     orpc.gift.status.queryOptions({
       queryKey: [...orpc.gift.status.queryKey(), userId ?? "guest"],
-      enabled: userId !== undefined,
+      enabled: ACCOUNT_FEATURES_ENABLED && userId !== undefined, // fork:account-off
       retry: false,
       staleTime: 60_000,
       meta: { suppressToast: true },
     }),
   )
+
+  if (!ACCOUNT_FEATURES_ENABLED) {
+    // fork:account-off
+    return { status: undefined, isPending: false, isError: false }
+  }
 
   return {
     status: userId === undefined ? undefined : query.data,
