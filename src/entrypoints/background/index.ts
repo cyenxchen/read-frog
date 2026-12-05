@@ -178,6 +178,9 @@ export default defineBackground({
       setupEdgeTTSMessageHandlers()
       setupTTSPlaybackMessageHandlers()
       setupPdfReaderHandoff()
+      void import("./site-intro").then(({ setupSiteIntroHandlers }) => {
+        setupSiteIntroHandlers()
+      })
     }
     void initMockData()
 
