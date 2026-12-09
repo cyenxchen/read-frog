@@ -23,6 +23,21 @@ sidePanel:
   firefoxUserActionHint: Firefox では、ブラウザーのサイドバーから Read Frog を開いてください。
   firefoxUserActionHelpText: Firefox サイドバーの開き方を見る
   firefoxUserActionHelpUrl: https://support.mozilla.org/ja/kb/use-sidebar-access-tools-and-vertical-tabs
+  tools:
+    label: "ツール"
+    chat: "チャット"
+    translate: "翻訳"
+    review: "復習"
+  close: "閉じる"
+  settings: "設定"
+  openFullPage: "フルページで開く"
+  followSelection: "ページで選択したテキストを翻訳"
+  comingSoon: "近日公開"
+  chatDescription: "読んでいるページについて AI に質問し、単語をその場で保存できます。"
+  reviewDescription: "復習が必要な単語と、覚えた単語の数を確認できます。"
+  tooNarrow:
+    title: "パネルの幅が狭すぎます"
+    description: "端をドラッグして幅を広げてください。"
 popup:
   theme: テーマ
   autoLang: 自動検出
@@ -213,6 +228,7 @@ options:
         removed: "$1 は提供が終了しました"
       unavailableDescription: "利用できない間、これを使う機能はエラーになります。引き続き使うには、それらの機能を $1 に切り替えてください。"
       unavailableDescriptionNoAlternatives: "利用できない間、これを使う機能はエラーになります。引き続き使うには、それらの機能を別のプロバイダーに切り替えてください。"
+      advanceQuotaWarning: "標準モデルよりクォータを大幅に多く消費します。"
     builtInAiUsage:
       title: 組み込み AI クォータ
       remaining: "残り $1%"
@@ -318,7 +334,7 @@ options:
         customResponses: カスタム Responses
       attribution:
         builtInAi: Read Frog がホストする標準モデルです。ログインすると週間クォータの範囲で無料で使えます。
-        builtInAiAdvance: Read Frog がホストする高性能モデルで、Ultra メンバー専用です。標準モデルよりクォータの消費が速くなります。
+        builtInAiAdvance: Read Frog がホストする高性能モデルで、Ultra メンバー専用です。
       description:
         openai: GPT モデルを提供する OpenAI 公式 API
         azure: Azure のデプロイ経由で OpenAI モデルを利用
@@ -578,15 +594,13 @@ options:
           confirm: 確認
           cancel: キャンセル
           description: この操作はすべてのカスタム設定を消去し、既定値に戻します。用語集は保持されます — 削除する場合は用語集ページから行ってください。確認してください。
-    userExperience:
-      title: ユーザー体験
-      beta:
-        title: Beta 体験
-        description: まだ不安定な可能性がある実験的機能を有効にします
-      analytics:
-        title: ユーザー体験の改善に協力する
-        tooltip: 有効にすると、Read Frog は匿名の利用シグナルを送信し、不具合の発見、機能の安定性確認、性能や UX の改善、今後優先すべき機能の判断に役立てます。
-        description: バグの特定や UI レイアウトの改善などを通じて Read Frog をより良くします
+    betaExperience:
+      title: Beta 体験
+      description: まだ不安定な可能性がある実験的機能を有効にします
+      features:
+        sidePanel:
+          title: サイドパネル
+          description: フローティングボタンからブラウザのサイドパネルで Read Frog を開きます
   shortcuts:
     title: ショートカット
     pageDescription: 読みながら翻訳・読み上げ・AI アクションを実行するキーを設定します。
@@ -610,6 +624,11 @@ options:
       title: ホバー翻訳
       description: 段落にホバーまたは長押しすると、その段落だけ翻訳します。
       customDescription: 段落にホバーしたままこのキーを押すと、その段落を翻訳します。
+    inputTranslation:
+      title: 入力翻訳
+      description: 入力欄に書いた内容を翻訳します。
+      tripleSpace: スペースを3回
+      customDescription: 入力欄でこのキーを押すと、入力した内容を翻訳します。
     translationHub:
       title: 翻訳ハブ
       description: 翻訳ハブを新しいタブで開きます。
@@ -641,6 +660,9 @@ options:
         title: トリガーしきい値
         description: 連続する押下の間隔として許される長さ（ミリ秒）です。反応しないときは大きく、入力中に誤って動くときは小さくします。
         error: $1 から $2 の間の値を入力してください
+      shortcut:
+        title: ショートカット
+        description: 任意の入力欄で設定したショートカットを押すと、入力した内容を翻訳します。
     languages:
       title: 翻訳言語
       pair:
@@ -1131,6 +1153,15 @@ options:
   advanced:
     title: 詳細設定
     pageDescription: 普段は使わない、強力な設定です。
+    otherSettings:
+      title: その他の設定
+      pageDescription: プライバシーや製品改善に関するその他の拡張機能設定です。
+      userExperience:
+        title: ユーザー体験
+        analytics:
+          title: ユーザー体験の改善に協力する
+          tooltip: 有効にすると、Read Frog は匿名の利用シグナルを送信し、不具合の発見、機能の安定性確認、性能や UX の改善、今後優先すべき機能の判断に役立てます。
+          description: バグの特定や UI レイアウトの改善などを通じて Read Frog をより良くします
     glossary:
       title: 用語集
       pageDescription: 大切な言葉に決まった訳語を指定し、それぞれの用語集を適用する範囲を選びます。
@@ -1476,6 +1507,8 @@ options:
       title: ボイス
       selectPlaceholder: ボイスを選択
       noVoicesFound: ボイスが見つかりません
+      readFrog:
+        title: Read Frog の音声を使う
       language:
         title: 言語別ボイス
         description: 言語を選び、その言語を読み上げるボイスを指定します。リセットすると Read Frog がその言語に選ぶボイスに戻ります。
@@ -1653,7 +1686,7 @@ options:
         description: "動画プレーヤーに翻訳字幕のボタンを追加します"
       inputTranslation:
         title: "入力翻訳"
-        description: "任意の入力欄でスペースキーを素早く3回押すと、入力した内容を翻訳します"
+        description: "任意の入力欄でスペースキーを素早く3回押す（または設定したショートカットを押す）と、入力した内容を翻訳します"
       floatingButton:
         title: "フローティングボタン"
         description: "ウェブページにフローティングボタンを表示し、Read Frog機能に素早くアクセス"
@@ -1814,6 +1847,9 @@ speak:
   failedToGenerateSpeech: 音声生成に失敗しました
   failedToPlaySound: 音声を再生できませんでした
   playbackBlocked: Safari では、ページをクリックした直後しか音声を再生できません。もう一度お試しください。
+  useReadFrogVoice: Read Frog の音声に切り替える
+  readFrogVoiceDailyLimit: Read Frog の音声は本日の上限に達しました。しばらくしてからもう一度試すか、「テキスト読み上げ」の設定でオフにしてください。
+  readFrogVoiceUnavailable: Read Frog の音声は現在利用できません。もう一度試すか、「テキスト読み上げ」の設定でオフにしてください。
   noTextSelected: テキストが選択されていません
   openaiNotConfigured: OpenAIプロバイダーが設定されていないか有効になっていません
   openaiApiKeyNotConfigured: OpenAI APIキーが設定されていません

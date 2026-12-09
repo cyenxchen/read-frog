@@ -1,5 +1,6 @@
-import { Icon } from "@iconify/react"
 import { Link, useLocation } from "react-router"
+import { AnimatedIcon } from "@/components/icons/animated/animated-icon"
+import { adjustmentsHorizontal, api, command, gauge } from "@/components/icons/animated/defs"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -26,7 +27,7 @@ export function SettingsNav() {
                 isActive={pathname === "/usage"}
                 tooltip={i18n.t("options.usage.title")}
               >
-                <Icon icon="tabler:gauge" />
+                <AnimatedIcon icon={gauge} />
                 <span>{i18n.t("options.usage.title")}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -38,7 +39,7 @@ export function SettingsNav() {
               isActive={pathname === "/api-providers"}
               tooltip={i18n.t("options.apiProviders.title")}
             >
-              <Icon icon="tabler:api" />
+              <AnimatedIcon icon={api} />
               <span>{i18n.t("options.apiProviders.title")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -50,7 +51,7 @@ export function SettingsNav() {
               isActive={pathname.startsWith("/preference") || pathname === "/"}
               tooltip={i18n.t("options.preference.title")}
             >
-              <Icon icon="tabler:adjustments-horizontal" />
+              <AnimatedIcon icon={adjustmentsHorizontal} />
               <span>{i18n.t("options.preference.title")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -61,7 +62,7 @@ export function SettingsNav() {
               isActive={pathname === "/shortcuts"}
               tooltip={i18n.t("options.shortcuts.title")}
             >
-              <Icon icon="tabler:command" />
+              <AnimatedIcon icon={command} />
               <span>{i18n.t("options.shortcuts.title")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

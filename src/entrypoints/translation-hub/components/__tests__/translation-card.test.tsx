@@ -329,6 +329,21 @@ describe("TranslationCard built-in translation", () => {
     // No cache keeps a Hub result, so the background asks for the level the
     // user picked for the model when it sends the request.
     expect(streamBackgroundTextMock.mock.calls[0]![0]).not.toHaveProperty("builtInAiReasoning")
+    // The Hub has no page to give: only the typed text is counted, as one segment.
+    expect(streamBackgroundTextMock.mock.calls[0]![0]).toMatchObject({
+      builtInAiDiagnostics: {
+        contextChars: 0,
+        contentChars: "Hello".length,
+        meta: {
+          v: 1,
+          task: "translate",
+          segments: 1,
+          smartContext: false,
+          customPrompt: false,
+          glossaryTerms: 0,
+        },
+      },
+    })
   })
 
   it("uses the Hub prompt snapshot and a fresh hosted request ID each time", async () => {
@@ -560,5 +575,62 @@ describe("TranslationCard when Built-in AI refuses", () => {
 
     expect(screen.getByText("Built-in AI quota used up")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "action.upgrade" })).not.toBeInTheDocument()
+  })
+})
+
+describe("TranslationCard header", () => {
+  beforeEach(() => {
+    providerRefState.kind = "local"
+    useMutationMock.current = {
+      data: "Translated text",
+      isError: false,
+      isPending: false,
+      mutate: vi.fn<(request: unknown) => void>(),
+      error: undefined,
+    }
+  })
+
+  it("folds the card from its header", () => {
+    const onExpandedChange = vi.fn<(expanded: boolean) => void>()
+    render(
+      <TranslationCard providerId="provider-1" isExpanded onExpandedChange={onExpandedChange} />,
+    )
+
+    fireEvent.click(screen.getByTitle("translationHub.collapseCard"))
+
+    expect(onExpandedChange).toHaveBeenCalledWith(false)
+  })
+
+  it("has nothing to fold before a translation arrives", () => {
+    useMutationMock.current.data = undefined
+    render(
+      <TranslationCard
+        providerId="provider-1"
+        isExpanded
+        onExpandedChange={vi.fn<(expanded: boolean) => void>()}
+      />,
+    )
+
+    expect(screen.getByRole("button", { name: /Provider icon/ })).toBeDisabled()
+  })
+
+  it("keeps retry and remove in the card's menu", async () => {
+    render(
+      <TranslationCard
+        providerId="provider-1"
+        isExpanded
+        onExpandedChange={vi.fn<(expanded: boolean) => void>()}
+      />,
+    )
+
+    const trigger = screen.getByRole("button", { name: "action.moreActions" })
+    fireEvent.pointerDown(trigger)
+    fireEvent.click(trigger)
+
+    // No request has been made yet, so there is nothing to retry.
+    expect(
+      await screen.findByRole("menuitem", { name: "translationHub.retryTranslation" }),
+    ).toHaveAttribute("aria-disabled", "true")
+    expect(screen.getByRole("menuitem", { name: "translationHub.deleteCard" })).toBeInTheDocument()
   })
 })

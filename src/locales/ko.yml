@@ -23,6 +23,21 @@ sidePanel:
   firefoxUserActionHint: Firefox에서는 브라우저 사이드바에서 Read Frog를 열어 주세요.
   firefoxUserActionHelpText: Firefox 사이드바 여는 방법 보기
   firefoxUserActionHelpUrl: https://support.mozilla.org/ko/kb/use-sidebar-access-tools-and-vertical-tabs
+  tools:
+    label: "도구"
+    chat: "채팅"
+    translate: "번역"
+    review: "복습"
+  close: "닫기"
+  settings: "설정"
+  openFullPage: "전체 페이지로 열기"
+  followSelection: "페이지에서 선택한 텍스트 번역"
+  comingSoon: "곧 출시 예정"
+  chatDescription: "읽고 있는 페이지에 대해 AI에게 묻고, 읽으면서 단어를 저장하세요."
+  reviewDescription: "복습할 단어와 익힌 단어 수를 확인하세요."
+  tooNarrow:
+    title: "패널이 너무 좁습니다"
+    description: "가장자리를 끌어서 넓혀 주세요."
 popup:
   theme: 테마
   autoLang: 자동
@@ -213,6 +228,7 @@ options:
         removed: "$1 모델은 더 이상 제공되지 않음"
       unavailableDescription: "이 모델을 사용할 수 없는 동안 이 모델을 쓰는 기능은 오류가 납니다. 계속 사용하려면 해당 기능을 $1 모델로 바꾸세요."
       unavailableDescriptionNoAlternatives: "이 모델을 사용할 수 없는 동안 이 모델을 쓰는 기능은 오류가 납니다. 계속 사용하려면 해당 기능을 다른 제공업체로 바꾸세요."
+      advanceQuotaWarning: "표준 모델보다 할당량을 훨씬 많이 소모합니다."
     builtInAiUsage:
       title: 내장 AI 할당량
       remaining: "$1% 남음"
@@ -318,7 +334,7 @@ options:
         customResponses: 사용자 정의 Responses
       attribution:
         builtInAi: Read Frog가 호스팅하는 표준 모델입니다. 로그인하면 주간 할당량 안에서 무료로 사용할 수 있습니다.
-        builtInAiAdvance: Read Frog가 호스팅하는 고급 모델로, Ultra 멤버 전용입니다. 표준 모델보다 할당량이 더 빨리 소모됩니다.
+        builtInAiAdvance: Read Frog가 호스팅하는 고급 모델로, Ultra 멤버 전용입니다.
       description:
         openai: GPT 모델을 제공하는 OpenAI 공식 API
         azure: Azure 배포를 통해 OpenAI 모델 사용
@@ -578,15 +594,13 @@ options:
           confirm: 확인
           cancel: 취소
           description: 이 작업은 모든 사용자 설정을 지우고 기본값으로 되돌립니다. 용어집은 유지됩니다 — 삭제하려면 용어집 페이지에서 진행하세요. 확인해 주세요.
-    userExperience:
-      title: 사용자 경험
-      beta:
-        title: Beta 체험
-        description: 아직 불안정할 수 있는 실험적 기능을 켭니다
-      analytics:
-        title: 사용자 경험 개선에 기여
-        tooltip: 켜면 Read Frog가 익명 사용 신호를 전송하여 버그를 찾아내고, 기능 안정성을 검증하고, 성능과 UX 디테일을 개선하며, 앞으로 무엇을 우선적으로 만들지 결정하는 데 활용합니다.
-        description: 버그를 찾고 UI 레이아웃을 다듬는 등 Read Frog 개선에 기여합니다
+    betaExperience:
+      title: Beta 체험
+      description: 아직 불안정할 수 있는 실험적 기능을 켭니다
+      features:
+        sidePanel:
+          title: 사이드 패널
+          description: 플로팅 버튼으로 브라우저 사이드 패널에서 Read Frog를 엽니다
   shortcuts:
     title: 단축키
     pageDescription: 읽는 중에 번역, 읽기, AI 액션을 실행하는 키를 설정합니다.
@@ -610,6 +624,11 @@ options:
       title: 호버 번역
       description: 단락에 마우스를 올리거나 길게 누르면 그 단락만 번역합니다.
       customDescription: 단락에 마우스를 올린 채 이 키를 누르면 그 단락을 번역합니다.
+    inputTranslation:
+      title: 입력 번역
+      description: 입력창에 쓴 내용을 번역합니다.
+      tripleSpace: 스페이스바 3번
+      customDescription: 입력 필드에서 이 키를 누르면 입력한 내용을 번역합니다.
     translationHub:
       title: 번역 허브
       description: 번역 허브를 새 탭에서 엽니다.
@@ -641,6 +660,9 @@ options:
         title: 트리거 임계값
         description: 연속된 누름 사이에 허용되는 간격(밀리초)입니다. 잘 실행되지 않으면 늘리고, 입력하는 중에 실행되면 줄이세요.
         error: $1에서 $2 사이의 값을 입력하세요
+      shortcut:
+        title: 단축키
+        description: 입력 필드에서 설정한 단축키를 누르면 입력한 내용을 번역합니다.
     languages:
       title: 번역 언어
       pair:
@@ -1131,6 +1153,15 @@ options:
   advanced:
     title: 고급
     pageDescription: 자주 쓰지는 않지만 강력한 설정입니다.
+    otherSettings:
+      title: 기타 설정
+      pageDescription: 개인정보 보호 및 제품 개선과 관련된 추가 확장 프로그램 설정입니다.
+      userExperience:
+        title: 사용자 경험
+        analytics:
+          title: 사용자 경험 개선에 기여
+          tooltip: 켜면 Read Frog가 익명 사용 신호를 전송하여 버그를 찾아내고, 기능 안정성을 검증하고, 성능과 UX 디테일을 개선하며, 앞으로 무엇을 우선적으로 만들지 결정하는 데 활용합니다.
+          description: 버그를 찾고 UI 레이아웃을 다듬는 등 Read Frog 개선에 기여합니다
     glossary:
       title: 용어집
       pageDescription: 중요한 단어에 고정된 번역을 지정하고, 각 목록이 적용될 곳을 선택하세요.
@@ -1476,6 +1507,8 @@ options:
       title: 음성
       selectPlaceholder: 음성을 선택하세요
       noVoicesFound: 음성을 찾을 수 없습니다
+      readFrog:
+        title: Read Frog 음성 사용
       language:
         title: 언어별 음성
         description: 언어를 고른 다음 그 언어를 읽어 줄 음성을 지정합니다. 재설정하면 Read Frog가 그 언어에 정해 둔 음성으로 돌아갑니다.
@@ -1653,7 +1686,7 @@ options:
         description: "동영상 플레이어에 번역 자막 버튼을 추가합니다"
       inputTranslation:
         title: "입력 번역"
-        description: "입력 필드에서 스페이스바를 빠르게 3번 누르면 입력한 내용을 번역합니다"
+        description: "입력 필드에서 스페이스바를 빠르게 3번 누르거나 설정한 단축키를 누르면 입력한 내용을 번역합니다"
       floatingButton:
         title: "플로팅 버튼"
         description: "웹 페이지에 플로팅 버튼을 표시하여 Read Frog 기능에 빠르게 액세스"
@@ -1814,6 +1847,9 @@ speak:
   failedToGenerateSpeech: 음성 생성 실패
   failedToPlaySound: 소리를 재생하지 못했습니다
   playbackBlocked: Safari는 페이지를 클릭한 직후에만 소리를 재생할 수 있습니다. 다시 시도하세요.
+  useReadFrogVoice: Read Frog 음성으로 전환
+  readFrogVoiceDailyLimit: "오늘 Read Frog 음성 사용 한도에 도달했습니다. 나중에 다시 시도하거나 '텍스트 음성 변환' 설정에서 끄세요."
+  readFrogVoiceUnavailable: "지금은 Read Frog 음성을 사용할 수 없습니다. 다시 시도하거나 '텍스트 음성 변환' 설정에서 끄세요."
   noTextSelected: 텍스트가 선택되지 않았습니다
   openaiNotConfigured: OpenAI 공급자가 구성되지 않았거나 활성화되지 않았습니다
   openaiApiKeyNotConfigured: OpenAI API 키가 구성되지 않았습니다

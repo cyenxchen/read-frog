@@ -23,6 +23,21 @@ sidePanel:
   firefoxUserActionHint: Firefox brauzerində Read Frog genişlənməsini yan paneldən açın.
   firefoxUserActionHelpText: Firefox yan panelini açmağı öyrənin
   firefoxUserActionHelpUrl: https://support.mozilla.org/en-US/kb/use-sidebar-access-tools-and-vertical-tabs
+  tools:
+    label: "Alətlər"
+    chat: "Söhbət"
+    translate: "Tərcümə"
+    review: "Təkrar"
+  close: "Bağla"
+  settings: "Parametrlər"
+  openFullPage: "Tam səhifədə aç"
+  followSelection: "Səhifədə seçdiyim mətni tərcümə et"
+  comingSoon: "Tezliklə"
+  chatDescription: "Oxuduğunuz səhifə haqqında süni intellektdən soruşun və sözləri oxuduqca yadda saxlayın."
+  reviewDescription: "Hansı sözlərin təkrar vaxtının çatdığını və neçəsini öyrəndiyinizi görün."
+  tooNarrow:
+    title: "Panel çox dardır"
+    description: "Genişləndirmək üçün kənarını dartın."
 popup:
   theme: Mövzu
   autoLang: Avtomatik
@@ -213,6 +228,7 @@ options:
         removed: "$1 artıq təklif olunmur"
       unavailableDescription: "İşləyə bilmədiyi müddətdə ondan istifadə edən funksiyalar xəta verir. Davam etmək üçün onları $1 modelinə keçirin."
       unavailableDescriptionNoAlternatives: "İşləyə bilmədiyi müddətdə ondan istifadə edən funksiyalar xəta verir. Davam etmək üçün onları başqa provayderə keçirin."
+      advanceQuotaWarning: "Standart modellərdən qat-qat çox kvota sərf edir."
     builtInAiUsage:
       title: Daxili süni intellekt kvotası
       remaining: "$1% qalıb"
@@ -319,7 +335,7 @@ options:
         customResponses: Fərdi Responses
       attribution:
         builtInAi: Read Frog tərəfindən host edilən standart model. Daxil olduqdan sonra həftəlik kvota ilə pulsuz istifadə edə bilərsiniz.
-        builtInAiAdvance: Read Frog tərəfindən host edilən təkmil model, yalnız Ultra üzvləri üçündür. Kvotanı standart modellərdən daha sürətli sərf edir.
+        builtInAiAdvance: Read Frog tərəfindən host edilən təkmil model, yalnız Ultra üzvləri üçündür.
       description:
         openai: GPT modelləri üçün OpenAI-ın rəsmi API-si
         azure: Azure üzərində yerləşdirdiyiniz OpenAI modelləri
@@ -579,15 +595,13 @@ options:
           confirm: Təsdiqlə
           cancel: Ləğv et
           description: Bu əməliyyat bütün fərdi parametrlərinizi silib ilkin dəyərlərə qaytaracaq. Lüğətləriniz saxlanılır — silmək üçün lüğət səhifəsindən istifadə edin. Zəhmət olmasa təsdiqləyin.
-    userExperience:
-      title: İstifadəçi təcrübəsi
-      beta:
-        title: Beta imkanları
-        description: Hələ qeyri-sabit ola biləcək sınaq funksiyalarını aktiv edin
-      analytics:
-        title: İstifadəçi təcrübəsini yaxşılaşdırmağa kömək et
-        tooltip: Aktiv olduqda Read Frog məhsulun istifadəsi barədə anonim məlumatlar göndərir. Bu məlumatlar xətaları tapmağa, funksiyaların etibarlılığını yoxlamağa, məhsuldarlığı və istifadə rahatlığını artırmağa, gələcək işlərin prioritetlərini müəyyən etməyə kömək edir.
-        description: Xətaları tapmaqda, görünüşü təkmilləşdirməkdə və digər işlərdə bizə kömək edərək Read Frog təcrübəsini yaxşılaşdırın
+    betaExperience:
+      title: Beta imkanları
+      description: Hələ qeyri-sabit ola biləcək sınaq funksiyalarını aktiv edin
+      features:
+        sidePanel:
+          title: Yan panel
+          description: Üzən düymədən Read Frog-u brauzerin yan panelində açın
   shortcuts:
     title: Qısayollar
     pageDescription: Oxuyarkən tərcümə, səsləndirmə və süni intellekt əməliyyatlarını başladan düymələri təyin edin.
@@ -611,6 +625,11 @@ options:
       title: Kursorla tərcümə
       description: Yalnız bir abzası tərcümə etmək üçün kursoru üzərinə gətirin və ya basıb saxlayın.
       customDescription: Abzası tərcümə etmək üçün kursor onun üzərində olarkən bu düymələri basın.
+    inputTranslation:
+      title: Daxil edilən mətnin tərcüməsi
+      description: Mətn sahəsinə yazdığınızı tərcümə edin.
+      tripleSpace: Üç boşluq
+      customDescription: Yazdığınızı tərcümə etmək üçün mətn sahəsində bu düymələri basın.
     translationHub:
       title: Tərcümə mərkəzi
       description: Tərcümə mərkəzini yeni vərəqdə açın.
@@ -642,6 +661,9 @@ options:
         title: İşə salma həddi
         description: Düyməyə ardıcıl basmalar arasında icazə verilən ən uzun fasilə (millisaniyə ilə). Tərcümə başlamırsa, dəyəri artırın; hələ yazarkən başlayırsa, azaldın.
         error: $1 ilə $2 arasında dəyər daxil edin
+      shortcut:
+        title: Qısayol
+        description: Yazdığınızı tərcümə etmək üçün istənilən mətn sahəsində qısayolunuzu basın.
     languages:
       title: Tərcümə dilləri
       pair:
@@ -1136,6 +1158,15 @@ options:
   advanced:
     title: Qabaqcıl
     pageDescription: Gündəlik istifadə üçün olmayan güclü parametrlər.
+    otherSettings:
+      title: Digər parametrlər
+      pageDescription: Məxfilik və məhsulun təkmilləşdirilməsi ilə bağlı əlavə genişlənmə parametrləri.
+      userExperience:
+        title: İstifadəçi təcrübəsi
+        analytics:
+          title: İstifadəçi təcrübəsini yaxşılaşdırmağa kömək et
+          tooltip: Aktiv olduqda Read Frog məhsulun istifadəsi barədə anonim məlumatlar göndərir. Bu məlumatlar xətaları tapmağa, funksiyaların etibarlılığını yoxlamağa, məhsuldarlığı və istifadə rahatlığını artırmağa, gələcək işlərin prioritetlərini müəyyən etməyə kömək edir.
+          description: Xətaları tapmaqda, görünüşü təkmilləşdirməkdə və digər işlərdə bizə kömək edərək Read Frog təcrübəsini yaxşılaşdırın
     glossary:
       title: Terminlər lüğəti
       pageDescription: Sizin üçün vacib olan sözlərə sabit tərcümə təyin edin və hər siyahının harada tətbiq olunacağını seçin.
@@ -1481,6 +1512,8 @@ options:
       title: Səs
       selectPlaceholder: Səs seçin
       noVoicesFound: Səs tapılmadı
+      readFrog:
+        title: Read Frog səsindən istifadə et
       language:
         title: Dil üçün səs
         description: Əvvəl dili, sonra onu səsləndirəcək səsi seçin. Sıfırlama Read Frog genişlənməsinin həmin dil üçün seçdiyi səsi bərpa edir.
@@ -1658,7 +1691,7 @@ options:
         description: "Video pleyerlərə tərcümə olunmuş subtitr düyməsi əlavə edir"
       inputTranslation:
         title: "Daxil edilən mətnin tərcüməsi"
-        description: "İstənilən mətn sahəsində yazdığınızı tərcümə etmək üçün boşluq düyməsini sürətlə üç dəfə basın"
+        description: "İstənilən mətn sahəsində yazdığınızı tərcümə etmək üçün boşluq düyməsini sürətlə üç dəfə və ya təyin etdiyiniz qısayolu basın"
       floatingButton:
         title: "Üzən düymə"
         description: "Read Frog funksiyalarına sürətli çıxış üçün veb səhifələrdə üzən düyməni göstərin"
@@ -1819,6 +1852,9 @@ speak:
   failedToGenerateSpeech: Nitq yaratmaq mümkün olmadı
   failedToPlaySound: Səsi səsləndirmək mümkün olmadı
   playbackBlocked: Safari səsi yalnız səhifəyə klik etdikdən dərhal sonra səsləndirir. Yenidən cəhd edin.
+  useReadFrogVoice: Read Frog səsinə keç
+  readFrogVoiceDailyLimit: Read Frog səsi üçün bugünkü limitə çatdınız. Sonra yenidən cəhd edin və ya Mətnin səsləndirilməsi ayarlarında onu söndürün.
+  readFrogVoiceUnavailable: Read Frog səsi hazırda əlçatan deyil. Yenidən cəhd edin və ya Mətnin səsləndirilməsi ayarlarında onu söndürün.
   noTextSelected: Mətn seçilməyib
   openaiNotConfigured: OpenAI provayderi tənzimlənməyib və ya aktiv deyil
   openaiApiKeyNotConfigured: OpenAI API açarı təyin edilməyib

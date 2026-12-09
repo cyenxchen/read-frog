@@ -1,11 +1,22 @@
 import type { ReactNode } from "react"
 import type { RoutePath } from "./nav-items"
-import { Icon } from "@iconify/react"
+import { IconChevronRight } from "@tabler/icons-react"
 import { useAtomValue } from "jotai"
 import { useState } from "react"
 import { Link, useLocation } from "react-router"
 import { browser } from "#imports"
 import { NewBadge } from "@/components/badges/new-badge"
+import { AnimatedIcon } from "@/components/icons/animated/animated-icon"
+import {
+  fileTypePdf,
+  flask,
+  highlight,
+  languageHiragana,
+  layersIntersect,
+  sparkles,
+  speakerphone,
+  translate,
+} from "@/components/icons/animated/defs"
 import {
   Collapsible,
   CollapsibleContent,
@@ -67,7 +78,7 @@ export function FeaturesNav() {
               isActive={pathname === "/custom-actions"}
               tooltip={i18n.t("options.selectionToolbar.customActions.title")}
             >
-              <Icon icon="tabler:sparkles" />
+              <AnimatedIcon icon={sparkles} />
               <span>{i18n.t("options.selectionToolbar.customActions.title")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -84,12 +95,9 @@ export function FeaturesNav() {
               >
                 {/* Page translation's own icon stands for the group: it is the
                     feature the other two are variations of. */}
-                <Icon icon="ri:translate" />
+                <AnimatedIcon icon={translate} />
                 <span>{i18n.t("options.sidebar.translation")}</span>
-                <Icon
-                  icon="tabler:chevron-right"
-                  className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90"
-                />
+                <IconChevronRight className="ml-auto transition-transform duration-600 ease-spring group-data-open/collapsible:rotate-90 motion-reduce:transition-none" />
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <SidebarMenuSub>
@@ -137,7 +145,7 @@ export function FeaturesNav() {
                 isActive={pathname === "/pdf"}
                 tooltip={i18n.t("options.pdf.title")}
               >
-                <Icon icon="tabler:file-type-pdf" />
+                <AnimatedIcon icon={fileTypePdf} />
                 <span>{i18n.t("options.pdf.title")}</span>
                 <NewBadge size="sm" className="ml-auto" />
               </SidebarMenuButton>
@@ -151,7 +159,7 @@ export function FeaturesNav() {
                 isActive={pathname === DIFFICULT_WORDS_ROUTE}
                 tooltip={i18n.t("options.difficultWords.title")}
               >
-                <Icon icon="tabler:highlight" />
+                <AnimatedIcon icon={highlight} />
                 <span>{i18n.t("options.difficultWords.title")}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -168,12 +176,9 @@ export function FeaturesNav() {
                     />
                   }
                 >
-                  <Icon icon="tabler:layers-intersect" />
+                  <AnimatedIcon icon={layersIntersect} />
                   <span>{i18n.t("options.overlayTools.title")}</span>
-                  <Icon
-                    icon="tabler:chevron-right"
-                    className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90"
-                  />
+                  <IconChevronRight className="ml-auto transition-transform duration-600 ease-spring group-data-open/collapsible:rotate-90 motion-reduce:transition-none" />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarMenuSub>
@@ -220,7 +225,7 @@ export function FeaturesNav() {
                 isActive={pathname === "/tts"}
                 tooltip={i18n.t("options.tts.title")}
               >
-                <Icon icon="tabler:speakerphone" />
+                <AnimatedIcon icon={speakerphone} />
                 <span>{i18n.t("options.tts.title")}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -238,7 +243,7 @@ export function FeaturesNav() {
                 }
                 tooltip={i18n.t("options.tools.translationHub")}
               >
-                <Icon icon="tabler:language-hiragana" />
+                <AnimatedIcon icon={languageHiragana} />
                 <span>{i18n.t("options.tools.translationHub")}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -253,12 +258,9 @@ export function FeaturesNav() {
                   />
                 }
               >
-                <Icon icon="tabler:flask" />
+                <AnimatedIcon icon={flask} />
                 <span>{i18n.t("options.advanced.title")}</span>
-                <Icon
-                  icon="tabler:chevron-right"
-                  className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90"
-                />
+                <IconChevronRight className="ml-auto transition-transform duration-600 ease-spring group-data-open/collapsible:rotate-90 motion-reduce:transition-none" />
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <SidebarMenuSub>
@@ -278,6 +280,14 @@ export function FeaturesNav() {
                       isActive={pathname === "/advanced/simple-mode"}
                     >
                       <span>{i18n.t("options.simpleMode.title")}</span>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      render={<Link to="/advanced/other-settings" />}
+                      isActive={pathname === "/advanced/other-settings"}
+                    >
+                      <span>{i18n.t("options.advanced.otherSettings.title")}</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                 </SidebarMenuSub>

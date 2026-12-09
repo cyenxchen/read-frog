@@ -23,6 +23,21 @@ sidePanel:
   firefoxUserActionHint: 在 Firefox 中，请从浏览器侧边栏打开陪读蛙。
   firefoxUserActionHelpText: 查看 Firefox 侧边栏说明
   firefoxUserActionHelpUrl: https://support.mozilla.org/zh-CN/kb/use-sidebar-access-tools-and-vertical-tabs
+  tools:
+    label: "工具"
+    chat: "对话"
+    translate: "翻译"
+    review: "复习"
+  close: "关闭"
+  settings: "设置"
+  openFullPage: "在完整页面中打开"
+  followSelection: "翻译我在网页上选中的文字"
+  comingSoon: "即将推出"
+  chatDescription: "就正在读的网页向 AI 提问，边读边保存生词。"
+  reviewDescription: "查看哪些单词该复习了，以及已经掌握了多少。"
+  tooNarrow:
+    title: "侧边栏太窄了"
+    description: "拖动它的边缘，把它拉宽一些。"
 popup:
   theme: 主题
   autoLang: 自动检测
@@ -213,6 +228,7 @@ options:
         removed: "$1 已不再提供"
       unavailableDescription: "它无法运行期间，用它的功能会报错。如需继续使用，请把这些功能改用 $1。"
       unavailableDescriptionNoAlternatives: "它无法运行期间，用它的功能会报错。如需继续使用，请把这些功能改用其他提供商。"
+      advanceQuotaWarning: "高级模型会大幅增加额度消耗。"
     builtInAiUsage:
       title: 内置 AI 额度
       remaining: "剩余 $1%"
@@ -319,7 +335,7 @@ options:
         customResponses: 自定义 Responses
       attribution:
         builtInAi: 由 Read Frog 托管的标准模型，登录后即可免费使用，消耗每周额度。
-        builtInAiAdvance: 由 Read Frog 托管的高级模型，Ultra 会员专属，额度消耗比标准模型更快。
+        builtInAiAdvance: 由 Read Frog 托管的高级模型，Ultra 会员专属。
       description:
         openai: OpenAI 官方 API，提供 GPT 系列模型
         azure: 通过 Azure 部署使用 OpenAI 模型
@@ -579,15 +595,13 @@ options:
           confirm: 确认
           cancel: 取消
           description: 该操作将清空您的所有自定义配置，并将其重置为默认值。术语库会保留 — 如需删除请到术语库页面操作。请确认是否清除。
-    userExperience:
-      title: 使用体验
-      beta:
-        title: Beta 体验
-        description: 开启可能还不稳定的实验性功能
-      analytics:
-        title: 帮助改进用户体验
-        tooltip: 开启后，Read Frog 会发送匿名的产品使用信号，用于发现 bug、验证功能是否稳定、优化性能与交互细节，并帮助我们决定接下来优先投入的方向。
-        description: 通过帮助我们定位 bug、优化界面布局等改善 Read Frog
+    betaExperience:
+      title: Beta 体验
+      description: 开启可能还不稳定的实验性功能
+      features:
+        sidePanel:
+          title: 侧边栏
+          description: 通过悬浮按钮在浏览器侧边栏中打开 Read Frog
   shortcuts:
     title: 快捷键
     pageDescription: 设置阅读时触发翻译、朗读和 AI 指令的按键。
@@ -611,6 +625,11 @@ options:
       title: 悬停翻译
       description: 悬停或长按段落，只翻译这一段。
       customDescription: 悬停在段落上时按下这组按键，即可翻译这一段。
+    inputTranslation:
+      title: 输入翻译
+      description: 翻译你在输入框里写的内容。
+      tripleSpace: 连按 3 次空格
+      customDescription: 在输入框中按下这组按键，即可翻译你输入的内容。
     translationHub:
       title: 翻译中心
       description: 在新标签页中打开翻译中心。
@@ -642,6 +661,9 @@ options:
         title: 触发阈值
         description: 相邻两次按键之间最多可以间隔多少毫秒。经常触发不了就调大，打字时误触发就调小。
         error: 请输入 $1 到 $2 之间的数值
+      shortcut:
+        title: 快捷键
+        description: 在任意输入框中按下你设置的快捷键，即可翻译你输入的内容。
     languages:
       title: 翻译语言
       pair:
@@ -1141,6 +1163,15 @@ options:
   advanced:
     title: 高级
     pageDescription: 不属于日常路径的强大设置。
+    otherSettings:
+      title: 其他设置
+      pageDescription: 与隐私和产品改进相关的其他扩展设置。
+      userExperience:
+        title: 使用体验
+        analytics:
+          title: 帮助改进用户体验
+          tooltip: 开启后，Read Frog 会发送匿名的产品使用信号，用于发现 bug、验证功能是否稳定、优化性能与交互细节，并帮助我们决定接下来优先投入的方向。
+          description: 通过帮助我们定位 bug、优化界面布局等改善 Read Frog
     glossary:
       title: 术语库
       pageDescription: 给你在意的词固定一个译法，并选择每份术语库在哪些网站生效。
@@ -1486,6 +1517,8 @@ options:
       title: 语音
       selectPlaceholder: 请选择一个声音
       noVoicesFound: 未找到语音
+      readFrog:
+        title: 使用 Read Frog 语音
       language:
         title: 语言语音
         description: 先选择一种语言，再挑选朗读它时使用的语音。重置会换回陪读蛙为该语言选定的语音。
@@ -1663,7 +1696,7 @@ options:
         description: "在视频播放器里加上翻译字幕按钮"
       inputTranslation:
         title: "输入翻译"
-        description: "在任意输入框中快速连按 3 次空格键，即可翻译你输入的内容"
+        description: "在任意输入框中快速连按 3 次空格键（或按你设置的快捷键），即可翻译你输入的内容"
       floatingButton:
         title: "悬浮按钮"
         description: "在网页上显示悬浮按钮，快速访问陪读蛙功能"
@@ -1824,6 +1857,9 @@ speak:
   failedToGenerateSpeech: 语音生成失败
   failedToPlaySound: 无法播放声音
   playbackBlocked: Safari 只在点击页面后的片刻内允许播放声音，请再试一次。
+  useReadFrogVoice: 改用 Read Frog 语音
+  readFrogVoiceDailyLimit: Read Frog 语音今天的朗读次数已用完。请稍后再试，或在「文本转语音」设置里关闭它。
+  readFrogVoiceUnavailable: Read Frog 语音暂时不可用。请重试，或在「文本转语音」设置里关闭它。
   noTextSelected: 未选择文本
   openaiNotConfigured: OpenAI 提供商未配置或未启用
   openaiApiKeyNotConfigured: OpenAI API Key 未配置

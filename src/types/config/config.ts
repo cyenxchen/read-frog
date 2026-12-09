@@ -9,6 +9,10 @@ import {
 } from "@/utils/constants/custom-action"
 import { FEATURE_KEYS, FEATURE_PROVIDER_DEFS } from "@/utils/constants/feature-providers"
 import {
+  DEFAULT_INPUT_TRANSLATION_SHORTCUT_KEY,
+  INPUT_TRANSLATION_HOTKEYS,
+} from "@/utils/constants/input-translation"
+import {
   MAX_SELECTION_OVERLAY_OPACITY,
   MIN_SELECTION_OVERLAY_OPACITY,
 } from "@/utils/constants/selection"
@@ -19,6 +23,7 @@ import {
   getProviderIdsForCapability,
 } from "@/utils/providers/provider-registry"
 import { normalizeSelectionToolbarLists } from "@/utils/selection-toolbar-order"
+import { betaExperienceSchema } from "./beta-experience"
 import { builtInAiConfigSchema } from "./built-in-ai"
 import { floatingButtonSchema } from "./floating-button"
 import { glossaryConfigSchema } from "./glossary"
@@ -198,11 +203,6 @@ const translationHubSchema = z
     promptId: null,
   })
 
-// beta experience schema
-const betaExperienceSchema = z.object({
-  enabled: z.boolean(),
-})
-
 // context menu schema
 const contextMenuSchema = z.object({
   enabled: z.boolean(),
@@ -226,13 +226,18 @@ const inputTranslationLangSchema = z.union([
   storedLanguageTagSchema,
 ])
 
-// input translation schema (triple-space trigger)
 const inputTranslationSchema = z.object({
   enabled: z.boolean(),
   providerId: storedProviderIdSchema,
   fromLang: inputTranslationLangSchema,
   toLang: inputTranslationLangSchema,
   enableCycle: z.boolean(),
+  // `.default()` on `hotkey` and `shortcut`: pre-v140 config must still parse in UI
+  // contexts that load before the migration.
+  hotkey: z.enum(INPUT_TRANSLATION_HOTKEYS).default("tripleSpace"),
+  // The combination `hotkey: "custom"` listens for
+  shortcut: shortcutSchema.default(DEFAULT_INPUT_TRANSLATION_SHORTCUT_KEY),
+  // How far apart the three spaces of `hotkey: "tripleSpace"` may be, in ms
   timeThreshold: z.number().min(100).max(1000),
 })
 
