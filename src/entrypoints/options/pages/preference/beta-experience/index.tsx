@@ -1,5 +1,6 @@
 import { useAtom } from "jotai"
 import { Switch } from "@/components/ui/base-ui/switch"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { getAvailableBetaFeatures } from "@/utils/beta-features"
 import { i18n } from "@/utils/i18n"
@@ -10,7 +11,7 @@ export function BetaExperienceSection() {
   const [betaExperience, setBetaExperience] = useAtom(configFieldsAtomMap.betaExperience)
   const availableFeatures = getAvailableBetaFeatures()
 
-  if (availableFeatures.length === 0) {
+  if (!ACCOUNT_FEATURES_ENABLED || availableFeatures.length === 0) {
     return null
   }
 

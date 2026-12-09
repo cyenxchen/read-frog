@@ -4,6 +4,7 @@ import { IconSettings, IconX } from "@tabler/icons-react"
 import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/base-ui/button"
 import { UserAccountMenuSidePanel } from "@/components/user-account-menu"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { getUiLocale, i18n } from "@/utils/i18n"
 import { openOptionsPage } from "@/utils/navigation"
 import { cn } from "@/utils/styles/utils"
@@ -105,7 +106,9 @@ export function SidePanelRail({
         >
           <IconSettings className="size-[18px]" />
         </Button>
-        <UserAccountMenuSidePanel menuSide={side === "right" ? "left" : "right"} />
+        {ACCOUNT_FEATURES_ENABLED && (
+          <UserAccountMenuSidePanel menuSide={side === "right" ? "left" : "right"} />
+        )}
       </div>
     </nav>
   )

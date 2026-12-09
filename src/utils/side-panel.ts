@@ -1,4 +1,5 @@
 import type { Config } from "@/types/config/config"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 
 /**
  * Whether the browser has a panel the extension can open beside the page:
@@ -6,7 +7,7 @@ import type { Config } from "@/types/config/config"
  * and its build leaves the panel page out.
  */
 export function hasSidePanel(): boolean {
-  return import.meta.env.BROWSER !== "safari"
+  return ACCOUNT_FEATURES_ENABLED && import.meta.env.BROWSER !== "safari"
 }
 
 /**

@@ -34,6 +34,7 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/base-ui/sidebar"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
+import { SHOW_ANALYTICS_PREFERENCE } from "@/utils/account-features/ui-policy"
 import { configAtom } from "@/utils/atoms/config"
 import { TRANSLATION_HUB_PAGE_PATH } from "@/utils/constants/translation-hub"
 import { isFeatureOn, isShown } from "@/utils/features"
@@ -282,14 +283,16 @@ export function FeaturesNav() {
                       <span>{i18n.t("options.simpleMode.title")}</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
-                  <SidebarMenuSubItem>
-                    <SidebarMenuSubButton
-                      render={<Link to="/advanced/other-settings" />}
-                      isActive={pathname === "/advanced/other-settings"}
-                    >
-                      <span>{i18n.t("options.advanced.otherSettings.title")}</span>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
+                  {SHOW_ANALYTICS_PREFERENCE && (
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        render={<Link to="/advanced/other-settings" />}
+                        isActive={pathname === "/advanced/other-settings"}
+                      >
+                        <span>{i18n.t("options.advanced.otherSettings.title")}</span>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  )}
                 </SidebarMenuSub>
               </CollapsibleContent>
             </SidebarMenuItem>

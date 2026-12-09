@@ -24,15 +24,25 @@ export const HIDDEN_ACCOUNT_SECTION_IDS: ReadonlySet<string> = new Set(
       ],
 )
 
-export function isHiddenForkSearchItem({ sectionId, route }: { sectionId: string; route: string }) {
+export function isHiddenForkSearchItem({
+  sectionId,
+  route,
+  betaFeatureId,
+}: {
+  sectionId: string
+  route: string
+  betaFeatureId?: string
+}) {
   return (
     HIDDEN_ACCOUNT_SECTION_IDS.has(sectionId) ||
     (!ACCOUNT_FEATURES_ENABLED &&
-      (route === "/pdf" ||
+      (Boolean(betaFeatureId) ||
+        route === "/pdf" ||
         route === "/tts" ||
         route === "/usage" ||
         route === "/difficult-words")) ||
-    (!SHOW_ANALYTICS_PREFERENCE && sectionId === "analytics")
+    (!SHOW_ANALYTICS_PREFERENCE &&
+      (sectionId === "analytics" || route === "/advanced/other-settings"))
   )
 }
 

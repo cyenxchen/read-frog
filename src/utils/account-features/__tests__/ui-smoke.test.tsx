@@ -14,16 +14,19 @@ import { WhatsNewFooter } from "@/entrypoints/options/app-sidebar/whats-new-foot
 import { commandPaletteOpenAtom } from "@/entrypoints/options/command-palette/atoms"
 import { SEARCH_ITEMS } from "@/entrypoints/options/command-palette/search-items"
 import { SettingsSearch } from "@/entrypoints/options/command-palette/settings-search"
+import { OtherSettingsPage } from "@/entrypoints/options/pages/advanced/other-settings"
 import { SimpleModePage } from "@/entrypoints/options/pages/advanced/simple-mode"
 import { ApiProvidersPage } from "@/entrypoints/options/pages/api-providers"
 import { ActionEditorTabs } from "@/entrypoints/options/pages/custom-actions/action-config-form/editor-tabs"
+import { BetaExperienceSection } from "@/entrypoints/options/pages/preference/beta-experience"
 import { ConfigManagementSection } from "@/entrypoints/options/pages/preference/config"
-import { UserExperienceSection } from "@/entrypoints/options/pages/preference/user-experience"
 import { ActionsSection } from "@/entrypoints/options/pages/selection-toolbar/actions"
 import { ShortcutsPage } from "@/entrypoints/options/pages/shortcuts"
 import { VideoSubtitlesPage } from "@/entrypoints/options/pages/video-subtitles"
 import Popup from "@/entrypoints/popup/app"
 import { MoreMenu } from "@/entrypoints/popup/components/more-menu"
+import { SidePanelRail } from "@/entrypoints/sidepanel/components/rail"
+import { SIDE_PANEL_TOOLS } from "@/entrypoints/sidepanel/tools"
 import { configAtom } from "@/utils/atoms/config"
 import { getLastViewedBlogDate, saveLastViewedBlogDate } from "@/utils/blog"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
@@ -36,6 +39,7 @@ vi.mock("@/utils/i18n/resources", async () =>
 )
 vi.mock("@/components/user-account-menu", () => ({
   UserAccountMenuPopup: () => <button type="button">Account menu</button>,
+  UserAccountMenuSidePanel: () => <button type="button">Account menu</button>,
   UserAccountMenuSidebar: () => <button type="button">Account menu</button>,
 }))
 vi.mock("@/components/user-account-menu/shared", () => ({ useResolvedAccountPlan: () => null }))
@@ -120,7 +124,7 @@ vi.mock("@/components/ui/base-ui/command", () => {
     ].map((key) => [key, Box]),
   )
 })
-vi.mock("@iconify/react", () => ({ Icon: () => null }))
+vi.mock("@iconify/react", () => ({ Icon: () => null, addCollection: () => {} }))
 vi.mock("@/entrypoints/popup/components/ai-smart-context", () => ({ AISmartContext: () => null }))
 vi.mock("@/entrypoints/popup/components/always-translate", () => ({ AlwaysTranslate: () => null }))
 vi.mock("@/entrypoints/popup/components/language-options-selector", () => ({ default: () => null }))
@@ -178,11 +182,18 @@ afterEach(() => {
   clients.splice(0).forEach((client) => client.clear())
 })
 
-it("popup and options sidebar do not mount account menus", () => {
+it("popup, options sidebar, and side panel rail do not mount account menus", () => {
   mount(
     <>
       <Popup />
       <AppSidebar />
+      <SidePanelRail
+        tools={SIDE_PANEL_TOOLS}
+        activeToolId="translate"
+        onToolChange={() => {}}
+        onClose={null}
+        side="right"
+      />
     </>,
   )
   expect(screen.queryAllByText("Account menu")).toHaveLength(0)
@@ -250,7 +261,8 @@ it("hides retired fork features and server-backed pages from settings, sidebar a
       <Provider store={store}>
         <MemoryRouter initialEntries={["/page-translation"]}>
           <SettingsNav />
-          <UserExperienceSection />
+          <BetaExperienceSection />
+          <OtherSettingsPage />
           <FeaturesNav />
           <Popup />
           <ActionsSection />
@@ -263,7 +275,10 @@ it("hides retired fork features and server-backed pages from settings, sidebar a
 
   for (const title of [
     "options.usage.title",
-    "options.preference.userExperience.title",
+    "options.preference.betaExperience.title",
+    "options.preference.betaExperience.features.sidePanel.title",
+    "options.advanced.otherSettings.title",
+    "options.advanced.otherSettings.userExperience.analytics.title",
     "options.tools.translationHub",
     "Translation Hub button",
     "options.tts.title",
@@ -311,12 +326,15 @@ it("hides retired fork features from settings search", () => {
     "options.usage.title",
     "options.apiProviders.builtInAiUsage.title",
     "options.videoSubtitles.aiQuota.title",
-    "options.preference.userExperience.beta.title",
-    "options.preference.userExperience.analytics.title",
+    "options.preference.betaExperience.title",
+    "options.preference.betaExperience.features.sidePanel.title",
+    "options.advanced.otherSettings.userExperience.analytics.title",
+    "options.floatingButton.clickAction.title",
     "options.shortcuts.translationHub.title",
     "options.shortcuts.selectionSpeak.title",
     "options.shortcuts.difficultWords.title",
     "options.difficultWords.enable.title",
+    "options.tts.voice.readFrog.title",
     "options.tts.speech.rate.title",
     "options.simpleMode.tips.siteIntros.title",
   ]) {

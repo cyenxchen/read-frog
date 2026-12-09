@@ -115,7 +115,11 @@ export default defineConfig({
       if (wxt.config.mode === "test") return
 
       for (const entrypoint of entrypoints) {
-        if (entrypoint.name === "translation-hub" || entrypoint.name === "offscreen") {
+        if (
+          entrypoint.name === "translation-hub" ||
+          entrypoint.name === "offscreen" ||
+          entrypoint.name === "sidepanel"
+        ) {
           entrypoint.skipped = true
         }
       }

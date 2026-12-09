@@ -5,6 +5,7 @@ import { useAtomValue } from "jotai"
 import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
+import { SHOW_ANALYTICS_PREFERENCE } from "@/utils/account-features/ui-policy"
 import { configAtom } from "@/utils/atoms/config"
 import { switchedOffFeature } from "@/utils/features"
 import { getRouteFeature, ROUTE_DEFS } from "./app-sidebar/nav-items"
@@ -74,11 +75,14 @@ const GlossaryEditorPage = lazy(() =>
 const SimpleModePage = lazy(() =>
   import("./pages/advanced/simple-mode").then((module) => ({ default: module.SimpleModePage })),
 )
-const OtherSettingsPage = lazy(() =>
-  import("./pages/advanced/other-settings").then((module) => ({
-    default: module.OtherSettingsPage,
-  })),
-)
+const OtherSettingsPage =
+  !import.meta.env.PROD && SHOW_ANALYTICS_PREFERENCE
+    ? lazy(() =>
+        import("./pages/advanced/other-settings").then((module) => ({
+          default: module.OtherSettingsPage,
+        })),
+      )
+    : () => <Navigate to="/" replace />
 
 /**
  * Advanced has no page of its own: old links to it land on its first entry, the glossary, or with
