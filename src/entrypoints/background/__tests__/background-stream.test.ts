@@ -2,13 +2,16 @@ import type {
   BackgroundStructuredObjectStreamSnapshot,
   BackgroundTextStreamSnapshot,
 } from "@/types/background-stream"
+import {
+  DEFAULT_PROVIDER_CONFIG,
+  ProviderSetupError,
+  sanitizeHostedAiModels,
+} from "@read-frog/providers"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 import { env } from "@/env"
-import { DEFAULT_PROVIDER_CONFIG } from "@/utils/constants/providers"
 import { testHostedAiModels } from "@/utils/hosted-ai/__tests__/test-models"
-import { ProviderSetupError } from "@/utils/providers/provider-setup-error"
-import { defaultRequestRetryPolicy } from "@/utils/request/retry-policy"
+import { defaultRequestRetryPolicy, isOutputLengthLimitError } from "@/utils/request/retry-policy"
 
 const streamTextMock = vi.fn<(...args: any[]) => any>()
 const outputObjectMock = vi.fn<(...args: any[]) => any>((params: Record<string, unknown>) => params)
@@ -51,6 +54,9 @@ vi.mock("ai", () => ({
 
 vi.mock("@/utils/providers/model", () => ({
   getModelById: getModelByIdMock,
+}))
+
+vi.mock("@read-frog/providers/ai-sdk", () => ({
   getLanguageModelForConfig: getLanguageModelForConfigMock,
 }))
 
@@ -128,7 +134,7 @@ function createMockPort(name: string) {
 
 /** The model list as the background keeps it after a status fetch. */
 async function storeTestModels() {
-  const { sanitizeHostedAiModels, storeHostedAiModels } = await import("@/utils/hosted-ai/models")
+  const { storeHostedAiModels } = await import("@/utils/hosted-ai/models")
   await storeHostedAiModels(sanitizeHostedAiModels(testHostedAiModels())!)
 }
 
@@ -690,6 +696,88 @@ describe("background-stream", () => {
     },
   )
 
+  // REA-99: the server refuses a request id it has seen before with a 409
+  // CONFLICT. Each send of a queued Built-in AI request carries the same id,
+  // so a retry gets the same 409 and the queue would just spend its retries,
+  // unless the server says it is still answering the earlier send.
+  describe("a Built-in AI request id the server has seen before", () => {
+    const REQUEST_ID = "123e4567-e89b-42d3-a456-426614174004"
+    const retryContext = {
+      retryCount: 0,
+      maxRetries: 2,
+      baseRetryDelayMs: 1_000,
+      now: 0,
+      rateLimitRetryCount: 0,
+      consecutiveRateLimits: 0,
+    }
+    const conflict = (data: unknown) =>
+      Object.assign(new Error("Hosted AI request ID has already been used."), {
+        code: "CONFLICT",
+        status: 409,
+        data,
+      })
+
+    // Refused before the stream opens (the text path's own catch), then after
+    // the first part (the shared mid-stream normalizer).
+    async function sendBothWays(error: () => Error): Promise<unknown[]> {
+      const { runStreamTextInBackground } = await import("../background-stream")
+      const send = () =>
+        runStreamTextInBackground({
+          providerKind: "system",
+          hostedFeature: "pageTranslation",
+          providerId: "read-frog-ai:gpt-6-luna",
+          requestId: REQUEST_ID,
+          instructions: "Translate text",
+          prompt: "Hello world",
+        }).catch((caught: unknown) => caught)
+
+      hostedStreamTextMock.mockRejectedValueOnce(error())
+      const beforeOpen = await send()
+      hostedStreamTextMock.mockResolvedValueOnce(
+        (async function* () {
+          yield { type: "start" }
+          throw error()
+        })(),
+      )
+      const midStream = await send()
+      return [beforeOpen, midStream]
+    }
+
+    it.each([
+      { name: "with no data (an older server)", data: undefined },
+      { name: "naming only the request id", data: { requestId: REQUEST_ID } },
+      { name: "in flight with no wait", data: { reason: "in_flight" } },
+      { name: "in flight, wait not a number", data: { reason: "in_flight", retryAfterMs: "3000" } },
+      { name: "for another reason", data: { reason: "answered", retryAfterMs: 3_000 } },
+    ])("fails the request at once on a 409 $name", async ({ data }) => {
+      for (const caught of await sendBothWays(() => conflict(data))) {
+        expect(defaultRequestRetryPolicy.decide(caught, retryContext)).toEqual({ action: "fail" })
+        // Still the server's own error, so the request id it names shows as before.
+        expect(caught).toMatchObject({
+          code: "CONFLICT",
+          message: "Hosted AI request ID has already been used.",
+          builtInAiRequestId: REQUEST_ID,
+        })
+      }
+    })
+
+    it("retries under the same id after the server's wait while it is still answering", async () => {
+      const data = { requestId: REQUEST_ID, reason: "in_flight", retryAfterMs: 3_000 }
+
+      for (const caught of await sendBothWays(() => conflict(data))) {
+        const decision = defaultRequestRetryPolicy.decide(caught, retryContext)
+        expect(decision.action).toBe("retry")
+        if (decision.action !== "retry") continue
+        expect(decision.delayMs).toBeGreaterThanOrEqual(3_000)
+        expect(decision.delayMs).toBeLessThanOrEqual(3_300)
+        // Within the queue's retry budget, like any retry.
+        expect(
+          defaultRequestRetryPolicy.decide(caught, { ...retryContext, retryCount: 2 }),
+        ).toEqual({ action: "fail" })
+      }
+    })
+  })
+
   it("treats structured object streams without finish as protocol errors", async () => {
     getModelByIdMock.mockResolvedValue("mock-model")
     streamTextMock.mockReturnValue({
@@ -770,6 +858,37 @@ describe("background-stream", () => {
     ).rejects.toThrow(
       "The AI output reached the length limit. Please reduce the requested output length and try again.",
     )
+  })
+
+  it("marks a Built-in AI answer cut short at the length limit as not to be sent again", async () => {
+    // The server settles the request id once the truncated answer is billed, so a
+    // retry under the same id could only come back as a 409.
+    hostedStreamTextMock.mockResolvedValue(
+      (async function* () {
+        yield { type: "start" }
+        yield { type: "text-delta", id: "text-1", text: "partial" }
+        yield { type: "finish", finishReason: "length" }
+      })(),
+    )
+
+    const { runStreamTextInBackground } = await import("../background-stream")
+    const caught = await runStreamTextInBackground({
+      providerKind: "system",
+      providerId: "read-frog-ai:gpt-6-luna",
+      hostedFeature: "pageTranslation",
+      requestId: "123e4567-e89b-42d3-a456-426614174040",
+      instructions: "Translate text",
+      prompt: "Hello world",
+    }).catch((error: unknown) => error)
+
+    expect(caught).toMatchObject({
+      code: "output_validation_failed",
+      message:
+        "The AI output reached the length limit. Please reduce the requested output length and try again.",
+      builtInAiRequestId: "123e4567-e89b-42d3-a456-426614174040",
+    })
+    expect(isOutputLengthLimitError(caught)).toBe(true)
+    expect(defaultRequestRetryPolicy.decide(caught, RETRY_CONTEXT)).toEqual({ action: "fail" })
   })
 
   it("streams text via background stream port handler", async () => {
@@ -875,7 +994,9 @@ describe("background-stream", () => {
     })
 
     expect(getModelByIdMock).not.toHaveBeenCalled()
-    expect(getLanguageModelForConfigMock).toHaveBeenCalledWith(providerConfig)
+    expect(getLanguageModelForConfigMock).toHaveBeenCalledWith(providerConfig, {
+      websiteUrl: env.WXT_WEBSITE_URL,
+    })
     expect(streamTextMock).toHaveBeenCalledWith(
       expect.objectContaining({
         model: "snapshot-model",
@@ -890,6 +1011,40 @@ describe("background-stream", () => {
         data: expect.objectContaining({ output: "Snapshot summary" }),
       }),
     )
+  })
+
+  it("ends each instruction block with a cache breakpoint on a local Claude stream", async () => {
+    const providerConfig = DEFAULT_PROVIDER_CONFIG.anthropic
+    getLanguageModelForConfigMock.mockReturnValue({
+      provider: "anthropic.messages",
+      modelId: "claude-haiku-5-5",
+    })
+    streamTextMock.mockReturnValue({
+      stream: (async function* () {
+        yield { type: "text-delta", text: "Bonjour" }
+        yield { type: "finish", finishReason: "stop" }
+      })(),
+    })
+    const { handleStreamTextPort } = await import("../background-stream")
+    const mockPort = createMockPort("stream-text")
+    handleStreamTextPort(mockPort.port as never)
+    await mockPort.emitMessage({
+      type: "start",
+      streamRequestId: "claude-blocks",
+      payload: {
+        providerKind: "local",
+        providerId: providerConfig.id,
+        providerConfig,
+        instructions: ["Rules", "Page"],
+        prompt: "Hello",
+      },
+    })
+
+    const breakpoint = { anthropic: { cacheControl: { type: "ephemeral" } } }
+    expect(streamTextMock.mock.calls[0]![0].instructions).toEqual([
+      { role: "system", content: "Rules", providerOptions: breakpoint },
+      { role: "system", content: "\n\nPage", providerOptions: breakpoint },
+    ])
   })
 
   it.each([
@@ -980,6 +1135,43 @@ describe("background-stream", () => {
     })
     expect(chunkSnapshots.at(-1)).toEqual(result)
   })
+
+  it.each([
+    { blocks: ["Rules", "Page"], parts: ["Rules", "Page"] },
+    { blocks: ["Rules", "Page", "More", "Last"], parts: ["Rules", "Page", "More\n\nLast"] },
+    { blocks: ["Mine", { text: "Terms", cache: false as const }], parts: ["Mine", "Terms"] },
+    {
+      blocks: [
+        { text: "Mine: Hola", cache: false as const },
+        { text: "Terms", cache: false as const },
+      ],
+      parts: ["Mine: Hola\n\nTerms"],
+    },
+  ])(
+    "sends Built-in AI the instruction blocks as parts, at most three",
+    async ({ blocks, parts }) => {
+      hostedStreamTextMock.mockResolvedValue(
+        (async function* () {
+          yield { type: "text-delta", id: "text-1", text: "Hola" }
+          yield { type: "finish", finishReason: "stop" }
+        })(),
+      )
+
+      const { runStreamTextInBackground } = await import("../background-stream")
+      await runStreamTextInBackground({
+        providerKind: "system",
+        providerId: "read-frog-ai:gpt-6-luna",
+        hostedFeature: "pageTranslation",
+        instructions: blocks,
+        prompt: "Hello world",
+      })
+
+      expect(hostedStreamTextMock.mock.calls[0]![0]).toMatchObject({
+        instructions: parts,
+        prompt: "Hello world",
+      })
+    },
+  )
 
   it("routes hosted text streams with an explicit pageTranslation feature to the translate procedure", async () => {
     hostedStreamTextMock.mockResolvedValue(

@@ -179,24 +179,24 @@ export const SEARCH_ITEMS: SearchItem[] = [
     pageKey: "options.preference.title",
   })),
 
-  // Shortcuts page
+  // Shortcuts page, inside Preference
   {
     sectionId: "page-translation-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.pageTranslation.title",
     descriptionKey: "options.shortcuts.pageTranslation.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "translation-mode-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.translationMode.title",
     descriptionKey: "options.shortcuts.translationMode.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "difficult-words-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.difficultWords.title",
     descriptionKey: "options.shortcuts.difficultWords.description",
     pageKey: "options.shortcuts.title",
@@ -204,56 +204,56 @@ export const SEARCH_ITEMS: SearchItem[] = [
   },
   {
     sectionId: "selection-translation-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.selectionTranslation.title",
     descriptionKey: "options.shortcuts.selectionTranslation.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "selection-speak-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.selectionSpeak.title",
     descriptionKey: "options.shortcuts.selectionSpeak.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "selection-annotation-mode-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.selectionAnnotationMode.title",
     descriptionKey: "options.shortcuts.selectionAnnotationMode.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "subtitles-toggle-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.subtitlesToggle.title",
     descriptionKey: "options.shortcuts.subtitlesToggle.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "node-translation-hotkey",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.nodeTranslation.title",
     descriptionKey: "options.shortcuts.nodeTranslation.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "input-translation-hotkey",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.inputTranslation.title",
     descriptionKey: "options.shortcuts.inputTranslation.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "translation-hub-shortcut",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.translationHub.title",
     descriptionKey: "options.shortcuts.translationHub.description",
     pageKey: "options.shortcuts.title",
   },
   {
     sectionId: "selection-action-shortcuts",
-    route: "/shortcuts",
+    route: "/preference/shortcuts",
     titleKey: "options.shortcuts.actions.title",
     descriptionKey: "options.shortcuts.actions.description",
     pageKey: "options.shortcuts.title",
@@ -480,6 +480,61 @@ export const SEARCH_ITEMS: SearchItem[] = [
     titleKey: "options.pdf.read.viewerButton.title",
     descriptionKey: "options.pdf.read.viewerButton.description",
     pageKey: "options.pdf.title",
+  },
+
+  // Ebooks page
+  {
+    sectionId: "ebook-library",
+    route: "/ebooks",
+    titleKey: "options.ebooks.library.title",
+    descriptionKey: "options.ebooks.pageDescription",
+    pageKey: "options.ebooks.title",
+  },
+  {
+    sectionId: "ebook-translation",
+    route: "/ebooks",
+    titleKey: "options.ebooks.translation.title",
+    descriptionKey: "options.ebooks.translation.description",
+    pageKey: "options.ebooks.title",
+  },
+
+  // Notebase page
+  {
+    sectionId: "notebase-review",
+    route: "/notebase",
+    titleKey: "options.notebase.review.title",
+    descriptionKey: "options.notebase.pageDescription",
+    pageKey: "options.notebase.title",
+  },
+  {
+    sectionId: "notebase-save",
+    route: "/notebase",
+    titleKey: "options.notebase.save.title",
+    descriptionKey: "options.notebase.save.selection.description",
+    pageKey: "options.notebase.title",
+  },
+
+  // Connect AI assistants page: its description names MCP, ChatGPT and Claude, so a search for
+  // any of them finds it.
+  {
+    sectionId: "mcp-connect",
+    route: "/mcp",
+    titleKey: "options.mcp.connect.title",
+    descriptionKey: "options.mcp.pageDescription",
+    pageKey: "options.mcp.title",
+  },
+  {
+    sectionId: "mcp-other-clients",
+    route: "/mcp",
+    titleKey: "options.mcp.connect.other.title",
+    descriptionKey: "options.mcp.connect.other.description",
+    pageKey: "options.mcp.title",
+  },
+  {
+    sectionId: "mcp-prompts",
+    route: "/mcp",
+    titleKey: "options.mcp.prompts.title",
+    pageKey: "options.mcp.title",
   },
 
   // Floating Button page

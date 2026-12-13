@@ -2,13 +2,10 @@ import type { Config } from "@/types/config/config"
 import type { VersionTestData } from "@/utils/config/__tests__/example/types"
 import { readdirSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { DEFAULT_BUILT_IN_AI_PROVIDER_ID, getBuiltInAiProviderId } from "@read-frog/providers"
 import { describe, expect, it, vi } from "vitest"
 import { configSchema } from "@/types/config/config"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
-import {
-  DEFAULT_BUILT_IN_AI_PROVIDER_ID,
-  getBuiltInAiProviderId,
-} from "@/utils/constants/provider-ids"
 import { DEFAULT_PROVIDER_CONFIG } from "@/utils/constants/providers"
 import { remapHiddenProviderRefs } from "../remap-hidden-providers"
 

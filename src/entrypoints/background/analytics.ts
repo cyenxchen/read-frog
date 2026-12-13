@@ -4,9 +4,11 @@ import type {
   AnalyticsFailureReason,
   AnalyticsFeature,
   BuiltInAiPromptEvent,
+  ExperimentExposedEventProperties,
   FeatureProviderAnalytics,
   FeatureUsedEventProperties,
   SiteIntroEvent,
+  SubtitleDailyStatsEventProperties,
   SurfaceByFeature,
 } from "@/types/analytics"
 import { languageTagSchema, NOTE_SAVE_SURFACES } from "@read-frog/definitions"
@@ -22,14 +24,18 @@ import {
   BUILT_IN_AI_PROMPT_KINDS,
   BUILT_IN_AI_PROMPT_PRESENTATIONS,
   BUILT_IN_AI_PROMPT_TRIGGERS,
+  BUILT_IN_AI_PROMPT_VARIANTS,
   NOTE_SAVE_PATHS,
+  READ_ALOUD_LANGUAGE_SOURCES,
 } from "@/types/analytics"
 import { translationModeSchema } from "@/types/config/translate"
 import { normalizeFeatureProviderAnalytics } from "@/utils/analytics-provider"
 import {
   ANALYTICS_ENABLED_STORAGE_KEY,
+  ANALYTICS_EXPERIMENT_EXPOSED_EVENT,
   ANALYTICS_FEATURE_USED_EVENT,
   ANALYTICS_INSTALL_ID_STORAGE_KEY,
+  ANALYTICS_SUBTITLE_DAILY_STATS_EVENT,
   DEFAULT_ANALYTICS_ENABLED,
 } from "@/utils/constants/analytics"
 import { EXTENSION_VERSION } from "@/utils/constants/app"
@@ -105,6 +111,7 @@ const FEATURE_SURFACES = listEveryFeatureSurface({
   glossary: ["page_translation", "video_subtitles", "selection_toolbar", "input_translation"],
   word_annotation: ["selection_toolbar", "shortcut", "annotation_mode"],
   difficult_words: ["popup", "floating_button", "shortcut"],
+  chat: ["side_panel"],
 })
 
 /** The tab a feature was used in, as reported by the message sender. */
@@ -126,14 +133,20 @@ const FEATURES_BYPASSING_DAILY_FEATURE_CACHE = new Set<AnalyticsFeature>([
 ])
 
 /**
- * Custom actions keep the daily throttle per outcome and failure reason rather
- * than per feature: a day's first success would otherwise hide every later
- * failure, while one event per attempt would send a hostname for every run.
+ * Custom actions and Chat keep the daily throttle per outcome and failure
+ * reason rather than per feature: a day's first success would otherwise hide
+ * every later failure, while one event per attempt would send a hostname for
+ * every run.
  */
+const FEATURES_THROTTLED_BY_OUTCOME = new Set<AnalyticsFeature>([
+  ANALYTICS_FEATURE.CUSTOM_AI_ACTION,
+  ANALYTICS_FEATURE.CHAT,
+])
+
 function getDailyFeatureCacheKey(
   properties: BackgroundFeatureUsedEventProperties,
 ): FeatureUsageCacheKey {
-  if (properties.feature !== ANALYTICS_FEATURE.CUSTOM_AI_ACTION) {
+  if (!FEATURES_THROTTLED_BY_OUTCOME.has(properties.feature)) {
     return properties.feature
   }
 
@@ -559,7 +572,14 @@ function normalizeFeatureUsedEvent(
       }
     })
     .with({ feature: "note_save", action_id: "save_requested" }, (event) => {
-      if (!isNoteSaveSurface(event.save_source) || !isCharCount(event.note_count)) return null
+      if (
+        !isNoteSaveSurface(event.save_source) ||
+        !isCharCount(event.note_count) ||
+        !isCharCount(event.edited_note_count) ||
+        event.edited_note_count > event.note_count
+      ) {
+        return null
+      }
       return {
         ...common,
         ...siteProperties,
@@ -568,6 +588,7 @@ function normalizeFeatureUsedEvent(
         action_id: event.action_id,
         save_source: event.save_source,
         note_count: event.note_count,
+        edited_note_count: event.edited_note_count,
       }
     })
     .with({ feature: "note_save", action_id: "save_completed" }, (event) => {
@@ -602,11 +623,26 @@ function normalizeFeatureUsedEvent(
         target_language: event.target_language,
       }
     })
+    .with({ feature: "chat" }, (event) => {
+      if (!isCharCount(event.step_count) || !isCharCount(event.tool_call_count)) return null
+      return {
+        ...common,
+        ...siteProperties,
+        feature: event.feature,
+        surface: event.surface,
+        step_count: event.step_count,
+        tool_call_count: event.tool_call_count,
+      }
+    })
     .with({ feature: "text_to_speech" }, (event) => ({
       ...common,
       ...siteProperties,
       feature: event.feature,
       surface: event.surface,
+      ...(isOneOf(READ_ALOUD_LANGUAGE_SOURCES, event.language_source)
+        ? { language_source: event.language_source }
+        : {}),
+      ...(isLanguageCode(event.speech_language) ? { speech_language: event.speech_language } : {}),
     }))
     .exhaustive(() => null)
 }
@@ -617,32 +653,29 @@ function isOneOf<const T extends string>(values: readonly T[], value: unknown): 
 
 /**
  * Picks only the documented fields of a Built-in AI prompt event, and drops one with a
- * value this version doesn't know, such as from a newer content script.
+ * value this version doesn't know, such as from a newer content script. `variant` is
+ * optional: only an account in the quota-wall experiment sends one.
  */
 export function normalizeBuiltInAiPromptEvent(
   input: BuiltInAiPromptEvent,
 ): BuiltInAiPromptEvent | null {
-  const { feature, kind, presentation, trigger } = input.properties
+  const { feature, kind, presentation, trigger, variant } = input.properties
   if (
     !isOneOf(ANALYTICS_FEATURES, feature) ||
     !isOneOf(BUILT_IN_AI_PROMPT_KINDS, kind) ||
     !isOneOf(BUILT_IN_AI_PROMPT_PRESENTATIONS, presentation) ||
-    !isOneOf(BUILT_IN_AI_PROMPT_TRIGGERS, trigger)
+    !isOneOf(BUILT_IN_AI_PROMPT_TRIGGERS, trigger) ||
+    (variant !== undefined && !isOneOf(BUILT_IN_AI_PROMPT_VARIANTS, variant))
   ) {
     return null
   }
+  const common = { feature, kind, presentation, trigger, ...(variant ? { variant } : {}) }
 
   return match(input)
-    .with({ event: "built_in_ai_prompt_shown" }, ({ event }) => ({
-      event,
-      properties: { feature, kind, presentation, trigger },
-    }))
+    .with({ event: "built_in_ai_prompt_shown" }, ({ event }) => ({ event, properties: common }))
     .with({ event: "built_in_ai_prompt_action" }, ({ event, properties }) => {
       if (!isOneOf(BUILT_IN_AI_PROMPT_ACTIONS, properties.action)) return null
-      return {
-        event,
-        properties: { feature, kind, presentation, trigger, action: properties.action },
-      }
+      return { event, properties: { ...common, action: properties.action } }
     })
     .otherwise(() => null)
 }
@@ -659,7 +692,22 @@ export function createBackgroundAnalytics(
     return typeof enabled === "boolean" ? enabled : runtime.defaultAnalyticsEnabled
   }
 
-  async function getAnalyticsInstallId(): Promise<string> {
+  let installIdPromise: Promise<string> | null = null
+
+  /**
+   * The install's analytics ID (PostHog's distinct ID), made the first time it's needed.
+   * Callers share one read, so two that come in together on a fresh install can't each
+   * make one and split the install across two IDs.
+   */
+  function getAnalyticsInstallId(): Promise<string> {
+    installIdPromise ??= readOrCreateAnalyticsInstallId().catch((error: unknown) => {
+      installIdPromise = null
+      throw error
+    })
+    return installIdPromise
+  }
+
+  async function readOrCreateAnalyticsInstallId(): Promise<string> {
     const distinctIdOverride = normalizeDistinctIdOverride(runtime.distinctIdOverride)
     if (distinctIdOverride) {
       return distinctIdOverride
@@ -874,10 +922,47 @@ export function createBackgroundAnalytics(
     }
   }
 
+  /**
+   * An experiment's events: `experiment_exposed` and `subtitle_daily_stats`. Their callers
+   * decide when one is due (background/subtitle-position-experiment.ts); this only sends,
+   * and not with analytics off. A `timestamp` backdates an event sent after what it
+   * records.
+   */
+  async function captureExperimentEventInBackground(
+    input: (
+      | {
+          event: typeof ANALYTICS_EXPERIMENT_EXPOSED_EVENT
+          properties: ExperimentExposedEventProperties
+        }
+      | {
+          event: typeof ANALYTICS_SUBTITLE_DAILY_STATS_EVENT
+          properties: SubtitleDailyStatsEventProperties
+        }
+    ) & { timestamp?: Date },
+  ): Promise<void> {
+    if (!(await isAnalyticsEnabled())) {
+      return
+    }
+
+    try {
+      const client = await getPostHogClient()
+      client?.capture(
+        input.event,
+        input.properties,
+        input.timestamp ? { timestamp: input.timestamp } : undefined,
+      )
+    } catch (error) {
+      runtime.warn(`Failed to capture ${input.event} in background`, { error })
+    }
+  }
+
   return {
     captureFeatureUsedEventInBackground,
     captureBuiltInAiPromptEventInBackground,
     captureSiteIntroEventInBackground,
+    captureExperimentEventInBackground,
+    isAnalyticsEnabled,
+    getAnalyticsInstallId,
   }
 }
 
@@ -887,4 +972,7 @@ export const {
   captureFeatureUsedEventInBackground,
   captureBuiltInAiPromptEventInBackground,
   captureSiteIntroEventInBackground,
+  captureExperimentEventInBackground,
+  isAnalyticsEnabled,
+  getAnalyticsInstallId,
 } = backgroundAnalytics

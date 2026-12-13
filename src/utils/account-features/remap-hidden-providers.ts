@@ -2,12 +2,10 @@ import {
   isLLMProvider,
   isPureTranslateProvider,
   isTranslateProvider,
-} from "@/types/config/provider/constants"
-import {
   DEFAULT_BUILT_IN_AI_PROVIDER_ID,
   isBuiltInAiProviderId,
   resolveLegacyProviderId,
-} from "@/utils/constants/provider-ids"
+} from "@read-frog/providers"
 import { providerSupportsTranslationOnlyMode } from "@/utils/providers/translation-only-gate"
 import { ACCOUNT_FEATURES_ENABLED } from "./flag"
 
@@ -24,6 +22,7 @@ interface RemapProvider {
 interface RemappableConfig {
   providersConfig: RemapProvider[]
   pageTranslation: ProviderSlot & { mode: "bilingual" | "translationOnly" }
+  chat?: ProviderSlot
   inputTranslation: ProviderSlot
   videoSubtitles: ProviderSlot
   languageDetection: { mode: "basic" | "llm"; providerId?: string }
@@ -79,6 +78,7 @@ export function remapHiddenProviderRefs<T extends RemappableConfig>(config: T): 
       : { ...pageTranslation, mode: "bilingual" }
   }
 
+  const chat = config.chat && remapSlot(config.chat, replacement)
   const inputTranslation = remapSlot(config.inputTranslation, translationFallback)
   const videoSubtitles = remapSlot(config.videoSubtitles, translationFallback)
   const languageDetection =
@@ -129,6 +129,7 @@ export function remapHiddenProviderRefs<T extends RemappableConfig>(config: T): 
 
   if (
     pageTranslation === config.pageTranslation &&
+    chat === config.chat &&
     inputTranslation === config.inputTranslation &&
     videoSubtitles === config.videoSubtitles &&
     languageDetection === config.languageDetection &&
@@ -140,6 +141,7 @@ export function remapHiddenProviderRefs<T extends RemappableConfig>(config: T): 
   return {
     ...config,
     pageTranslation,
+    ...(chat && chat !== config.chat ? { chat } : {}),
     inputTranslation,
     videoSubtitles,
     languageDetection,

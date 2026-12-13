@@ -1,13 +1,13 @@
 import { langLevel } from "@read-frog/definitions"
+import {
+  DEFAULT_CHAT_PROVIDER_ID,
+  providersConfigSchema,
+  storedProviderIdListSchema,
+  storedProviderIdSchema,
+} from "@read-frog/providers"
 import { z } from "zod"
 import { remapHiddenProviderRefs } from "@/utils/account-features/remap-hidden-providers" // fork:account-off
-import {
-  BUILT_IN_ACTION_IDS,
-  BUILT_IN_ACTION_KEYS,
-  BUILT_IN_DICTIONARY_ACTION_ID,
-  isBuiltInActionId,
-} from "@/utils/constants/custom-action"
-import { FEATURE_KEYS, FEATURE_PROVIDER_DEFS } from "@/utils/constants/feature-providers"
+import { BUILT_IN_DICTIONARY_ACTION_ID } from "@/utils/constants/custom-action"
 import {
   DEFAULT_INPUT_TRANSLATION_SHORTCUT_KEY,
   INPUT_TRANSLATION_HOTKEYS,
@@ -18,10 +18,6 @@ import {
 } from "@/utils/constants/selection"
 import { MIN_SIDE_CONTENT_WIDTH } from "@/utils/constants/side"
 import { DEFAULT_TRANSLATION_HUB_SHORTCUT_KEY } from "@/utils/constants/translation-hub"
-import {
-  doesProviderSupportsCapability,
-  getProviderIdsForCapability,
-} from "@/utils/providers/provider-registry"
 import { normalizeSelectionToolbarLists } from "@/utils/selection-toolbar-order"
 import { betaExperienceSchema } from "./beta-experience"
 import { builtInAiConfigSchema } from "./built-in-ai"
@@ -29,8 +25,6 @@ import { floatingButtonSchema } from "./floating-button"
 import { glossaryConfigSchema } from "./glossary"
 import { languageDetectionConfigSchema } from "./language-detection"
 import { storedLanguageTagSchema } from "./language-tag"
-import { providersConfigSchema } from "./provider"
-import { storedProviderIdListSchema, storedProviderIdSchema } from "./provider-id"
 import {
   selectionToolbarBuiltInActionsSchema,
   selectionToolbarCustomActionsSchema,
@@ -39,6 +33,7 @@ import {
 import { shortcutSchema } from "./shortcut"
 import { siteRulesConfigSchema } from "./site-rules"
 import { videoSubtitlesSchema } from "./subtitles"
+import { DEFAULT_THEME_MODE, themeModeSchema } from "./theme"
 import { translateConfigSchema } from "./translate"
 import { ttsConfigSchema } from "./tts"
 // Language schema
@@ -120,20 +115,6 @@ const selectionToolbarSchema = z
       providerId: storedProviderIdSchema,
     }),
   })
-  .superRefine((selectionToolbar, ctx) => {
-    const actionId = selectionToolbar.noteSuggestion.actionId
-    const actionExists =
-      isBuiltInActionId(actionId) ||
-      selectionToolbar.customActions.some((action) => action.id === actionId)
-
-    if (!actionExists) {
-      ctx.addIssue({
-        code: "custom",
-        message: `Note suggestion action "${actionId}" not found.`,
-        path: ["noteSuggestion", "actionId"],
-      })
-    }
-  })
   // Every parse brings `order` and `unpinned` in step with the actions there
   // are, so adding or deleting an action never has to update them itself.
   .transform((selectionToolbar) => normalizeSelectionToolbarLists(selectionToolbar))
@@ -178,10 +159,10 @@ const sideContentSchema = z.object({
   width: z.number().min(MIN_SIDE_CONTENT_WIDTH),
 })
 
-// Translation Hub schema. `.default()` mirrors `uiLanguageSchema`: it lets a
-// config stored before this field existed still parse in UI contexts that load
-// ahead of the background migration, instead of falling back to DEFAULT_CONFIG
-// and writing that over the user's settings.
+// Translation Hub schema. `.default()` mirrors `uiLanguageSchema`: a config
+// stored before this field existed parses as it is in UI contexts that load
+// ahead of the background migration, instead of reading as one that needs a
+// repair (`parseConfig`), which its next write keeps in the backups.
 const translationHubSchema = z
   .object({
     // Simple mode's translation hub switch (src/utils/features.ts).
@@ -254,15 +235,40 @@ const siteControlSchema = z.object({
 // Interface language for the extension UI, independent of the browser language.
 // "auto" follows the browser UI language; explicit values are the supported locales.
 // MUST stay in sync with SUPPORTED_UI_LOCALES in `@/utils/i18n/resources` and `src/locales/`.
-// `.default("auto")` is load-bearing: it lets configs stored before this field existed still
-// parse successfully, avoiding the destructive fallback-to-DEFAULT_CONFIG path in
-// `writeConfigAtom` / `initializeConfig` during the upgrade window.
+// `.default("auto")` is load-bearing: a config stored before this field existed parses as it is
+// in UI contexts that load ahead of the background migration, instead of reading as one that
+// needs a repair (`parseConfig`), which its next write keeps in the backups.
 const uiLanguageSchema = z
   .enum(["auto", "az", "en", "es", "ja", "ko", "ru", "tr", "vi", "zh-CN", "zh-TW"])
   .default("auto")
 export type UiLanguage = z.infer<typeof uiLanguageSchema>
 
-// Complete config schema
+// The side panel's own settings; whether there is a side panel at all is
+// `betaExperience.sidePanel`. `.default()` lets a config stored before v144
+// parse in UI contexts that load ahead of the background migration.
+const sidePanelSchema = z
+  .object({
+    // The Translate tool translates each new selection on the page.
+    followSelection: z.boolean(),
+  })
+  .default({ followSelection: false })
+
+// The AI Chat in the side panel. `.default()` lets a config stored before v147
+// parse in UI contexts that load ahead of the background migration.
+const chatSchema = z
+  .object({
+    // The model Chat runs on: a Built-in AI model or one of the user's own LLM providers.
+    providerId: storedProviderIdSchema,
+  })
+  .default({ providerId: DEFAULT_CHAT_PROVIDER_ID })
+
+// Complete config schema. Each part is checked on its own: a reference from
+// one part to another (a feature's provider, an action's provider, the action
+// the save suggestion runs) is checked where it is used, not here, so a
+// reference that points at nothing affects that one feature, which then asks
+// for a new choice. A part that fails its own check falls back to its default,
+// or its record is dropped, by `parseConfig` (src/utils/config/repair.ts),
+// and the rest of the config is kept as it is.
 export const configSchema = z
   .object({
     language: languageSchema,
@@ -281,95 +287,19 @@ export const configSchema = z
     siteControl: siteControlSchema,
     siteRules: siteRulesConfigSchema,
     uiLanguage: uiLanguageSchema,
+    // `.default()` for the same reason as `sidePanel`'s. Until v144 the theme and
+    // `sidePanel.followSelection` were storage items of their own
+    // (src/utils/config/moved-settings.ts).
+    theme: themeModeSchema.default(DEFAULT_THEME_MODE),
     translationHub: translationHubSchema,
     glossary: glossaryConfigSchema,
     builtInAi: builtInAiConfigSchema,
     difficultWords: difficultWordsSchema,
     pdf: pdfSchema,
     siteIntros: siteIntrosSchema,
+    sidePanel: sidePanelSchema,
+    chat: chatSchema,
   })
-  .superRefine((data, ctx) => {
-    for (const featureKey of FEATURE_KEYS) {
-      const def = FEATURE_PROVIDER_DEFS[featureKey]
-      const providerId = def.getProviderId(data)
-
-      if (
-        !doesProviderSupportsCapability(featureKey, data.providersConfig, providerId, {
-          requireEnable: true,
-        })
-      ) {
-        ctx.addIssue({
-          code: "invalid_value",
-          values: getProviderIdsForCapability(featureKey, data.providersConfig, {
-            requireEnable: true,
-          }),
-          message: `Invalid provider id "${providerId}".`,
-          path: [...def.configPath],
-        })
-        continue
-      }
-    }
-
-    // Validate languageDetection: when mode is "llm", providerId must be a valid enabled LLM provider
-    if (data.languageDetection.mode === "llm") {
-      const ldProviderId = data.languageDetection.providerId
-      if (!ldProviderId) {
-        ctx.addIssue({
-          code: "custom",
-          message: `Language detection mode is "llm" but no providerId is configured.`,
-          path: ["languageDetection", "providerId"],
-        })
-      } else if (
-        // Capability-based, like the FEATURE_KEYS loop above, rather than a
-        // providersConfig lookup: Built-in AI is never a row in
-        // providersConfig, so requiring one there is what used to make a
-        // hosted provider fail validation and reset the whole config.
-        !doesProviderSupportsCapability("languageDetection", data.providersConfig, ldProviderId, {
-          requireEnable: true,
-        })
-      ) {
-        ctx.addIssue({
-          code: "invalid_value",
-          values: getProviderIdsForCapability("languageDetection", data.providersConfig, {
-            requireEnable: true,
-          }),
-          message: `Invalid provider id "${ldProviderId}".`,
-          path: ["languageDetection", "providerId"],
-        })
-      }
-    }
-
-    const actionProviderEntries = [
-      ...BUILT_IN_ACTION_IDS.map((id) => {
-        const key = BUILT_IN_ACTION_KEYS[id]
-        return {
-          providerId: data.selectionToolbar.builtInActions[key].providerId,
-          path: ["selectionToolbar", "builtInActions", key, "providerId"] as const,
-        }
-      }),
-      ...data.selectionToolbar.customActions.map((action, index) => ({
-        providerId: action.providerId,
-        path: ["selectionToolbar", "customActions", index, "providerId"] as const,
-      })),
-    ]
-
-    actionProviderEntries.forEach(({ providerId, path }) => {
-      if (
-        !doesProviderSupportsCapability("customAction", data.providersConfig, providerId, {
-          requireEnable: true,
-        })
-      ) {
-        ctx.addIssue({
-          code: "invalid_value",
-          values: getProviderIdsForCapability("customAction", data.providersConfig, {
-            requireEnable: true,
-          }),
-          message: `Invalid provider id "${providerId}".`,
-          path: [...path],
-        })
-      }
-    })
-  })
-  .transform((c) => remapHiddenProviderRefs(c)) // fork:account-off
+  .overwrite((config) => remapHiddenProviderRefs(config)) // fork:account-off
 
 export type Config = z.infer<typeof configSchema>

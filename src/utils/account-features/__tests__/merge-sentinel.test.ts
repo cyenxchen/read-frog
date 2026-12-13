@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs"
 import { posix } from "node:path"
 import { fileURLToPath } from "node:url"
+import { isBuiltInAiProviderId } from "@read-frog/providers"
 import { expect, it, vi } from "vitest"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
-import { isBuiltInAiProviderId } from "@/utils/constants/provider-ids"
 import { DEFAULT_PROVIDER_CONFIG } from "@/utils/constants/providers"
 import { remapHiddenProviderRefs } from "../remap-hidden-providers"
 
@@ -15,6 +15,7 @@ const ACCOUNT_SURFACE_MODULES = [
   "components/badges/plan-badge",
   "components/llm-providers/use-hosted-ai-status",
   "components/custom-action/use-save-to-notebase",
+  "hooks/use-review-due-count",
 ]
 
 function importsAccountSurface(path: string, source: string): boolean {
@@ -81,6 +82,7 @@ it("keeps the account-client import inventory reviewed", () => {
     "Check for a newly visible account entry point before updating this reviewed import allowlist.",
   ).toEqual([
     "components/badges/upgrade-plan-badge.tsx",
+    "components/config-sync/config-sync-notices.tsx",
     "components/custom-action/custom-action-panel.tsx",
     "components/custom-action/save-to-notebase-button.tsx",
     "components/custom-action/save-to-notebase-dialog-host.tsx",
@@ -91,13 +93,20 @@ it("keeps the account-client import inventory reviewed", () => {
     "components/llm-providers/use-hosted-ai-status.ts",
     "components/test-orpc.tsx",
     "components/ui/selection-popover/review-due-tab.tsx",
+    "components/usage/ai-subtitles-usage/index.tsx",
+    "components/usage/built-in-ai-usage/index.tsx",
     "components/user-account-menu/index.ts",
     "components/user-account-menu/popup.tsx",
     "components/user-account-menu/shared.tsx",
     "components/user-account-menu/side-panel.tsx",
     "components/user-account-menu/sidebar.tsx",
     "entrypoints/background/background-stream.ts",
+    "entrypoints/background/chat/hosted-model.ts",
+    "entrypoints/background/chat/notebook-tools.ts",
+    "entrypoints/background/chat/plan.ts",
+    "entrypoints/background/config-sync.ts",
     "entrypoints/background/difficult-words.ts",
+    "entrypoints/background/extension-experiments.ts",
     "entrypoints/background/hosted-ai-status.ts",
     "entrypoints/background/notebase-pending-save.ts",
     "entrypoints/background/proxy-fetch.ts",
@@ -116,20 +125,26 @@ it("keeps the account-client import inventory reviewed", () => {
     "entrypoints/options/pages/custom-actions/action-config-form/notebase-connection-field.tsx",
     "entrypoints/options/pages/difficult-words/index.tsx",
     "entrypoints/options/pages/difficult-words/levels-section.tsx",
+    "entrypoints/options/pages/ebooks/library-section.tsx",
     "entrypoints/options/pages/gift/gift-dialog.tsx",
     "entrypoints/options/pages/gift/index.tsx",
     "entrypoints/options/pages/gift/use-gift-status.ts",
+    "entrypoints/options/pages/notebase/index.tsx",
+    "entrypoints/options/pages/preference/config/cloud-sync/index.tsx",
     "entrypoints/options/pages/text-to-speech/voice/index.tsx",
-    "entrypoints/options/pages/usage/ai-subtitles-usage/index.tsx",
-    "entrypoints/options/pages/usage/built-in-ai-usage/index.tsx",
     "entrypoints/options/pages/usage/signed-in-browsers/index.tsx",
     "entrypoints/options/pages/usage/usage-card.tsx",
     "entrypoints/popup/app.tsx",
     "entrypoints/popup/components/providers-field.tsx",
+    "entrypoints/popup/components/usage-ring/index.tsx",
     "entrypoints/sidepanel/components/rail.tsx",
+    "hooks/use-review-due-count.ts",
+    "utils/auth/api-session.ts",
     "utils/auth/background-auth-client.ts",
     "utils/auth/signed-in-browsers.ts",
+    "utils/config-sync/transport.ts",
     "utils/hosted-ai/diagnostics.ts",
+    "utils/hosted-ai/quota-wall-experiment.ts",
     "utils/hosted-ai/upgrade-plan.ts",
     "utils/orpc/background-client.ts",
     "utils/orpc/client.ts",

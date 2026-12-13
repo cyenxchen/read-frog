@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { ConfigSyncOnOpen } from "@/components/config-sync/config-sync-notices"
 import { SidebarInset } from "@/components/ui/base-ui/sidebar"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag" // fork:account-off
 import { AppSidebar } from "./app-sidebar"
@@ -13,6 +14,7 @@ import { GiftDialog } from "./pages/gift/gift-dialog"
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
+      {ACCOUNT_FEATURES_ENABLED && <ConfigSyncOnOpen />}
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <NarrowTopBar />

@@ -38,6 +38,9 @@ export function isHiddenForkSearchItem({
     (!ACCOUNT_FEATURES_ENABLED &&
       (Boolean(betaFeatureId) ||
         route === "/pdf" ||
+        route === "/ebooks" ||
+        route === "/notebase" ||
+        route === "/mcp" ||
         route === "/tts" ||
         route === "/usage" ||
         route === "/difficult-words")) ||

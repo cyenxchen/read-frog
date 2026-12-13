@@ -1,9 +1,6 @@
+import { DEFAULT_BUILT_IN_AI_PROVIDER_ID, getBuiltInAiProviderId } from "@read-frog/providers"
 import { describe, expect, it, vi } from "vitest"
 import { FEATURE_KEYS } from "@/utils/constants/feature-providers"
-import {
-  DEFAULT_BUILT_IN_AI_PROVIDER_ID,
-  getBuiltInAiProviderId,
-} from "@/utils/constants/provider-ids"
 import {
   doesProviderSupportsCapability,
   getProviderIdsForCapability,

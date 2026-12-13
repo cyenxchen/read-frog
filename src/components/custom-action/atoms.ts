@@ -1,12 +1,19 @@
 import type { NoteOriginInput } from "@read-frog/definitions"
 import type { SurfaceByFeature } from "@/types/analytics"
+import type { ReadAloudSource } from "@/utils/read-aloud/language"
 import { atom } from "jotai"
 
 export interface CustomActionRequest {
   actionId: string
-  /** The text as selected: shown in the card, copied and read aloud. */
+  /**
+   * The text the run was made from: as selected, or the reader's fix of it
+   * once Regenerate ran on that. The card shows it until the reader fixes it.
+   */
   selectionText: string
-  /** The selection the action runs on, without stray whitespace or zero-width characters. */
+  /**
+   * The text the action runs on: the selection without stray whitespace or
+   * zero-width characters, or the reader's fix, trimmed.
+   */
   cleanSelection: string
   contextText: string
   surface: SurfaceByFeature["custom_ai_action"]
@@ -15,6 +22,8 @@ export interface CustomActionRequest {
    * read when the card opens. Null when the note gets no origin.
    */
   noteOrigin: NoteOriginInput | null
+  /** The selection the card's speakers read in the language of. */
+  readAloud: ReadAloudSource
   sessionKey: number
   rerunNonce: number
 }

@@ -1,28 +1,29 @@
-import type { ProviderConfig, ProvidersConfig } from "@/types/config/provider"
+import type { HostedAiModel, ProviderConfig, ProvidersConfig } from "@read-frog/providers"
 import type { FeatureKey } from "@/utils/constants/feature-providers"
-import type { HostedAiModel } from "@/utils/hosted-ai/models"
 import type {
   ProviderSelectorOption,
   SystemProviderSelectorItem,
 } from "@/utils/providers/provider-display"
-import readFrogLogo from "@/assets/providers/read-frog-provider.png?url&no-inline"
-import { isLLMProviderConfig, isTranslateProviderConfig } from "@/types/config/provider"
-import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag" // fork:account-off
 import {
   type BuiltInAiProviderId,
   DEFAULT_BUILT_IN_AI_MODEL_ID,
   DEFAULT_BUILT_IN_AI_PROVIDER_ID,
+  DEFAULT_CHAT_PROVIDER_ID,
   getBuiltInAiModelId,
   getBuiltInAiProviderId,
   isBuiltInAiProviderId,
-} from "@/utils/constants/provider-ids"
+  isLLMProviderConfig,
+  isTranslateProviderConfig,
+} from "@read-frog/providers"
+import readFrogLogo from "@/assets/providers/read-frog-provider.png?url&no-inline"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 
 export {
   DEFAULT_BUILT_IN_AI_PROVIDER_ID,
   getBuiltInAiModelId,
   getBuiltInAiProviderId,
   isBuiltInAiProviderId,
-} from "@/utils/constants/provider-ids"
+} from "@read-frog/providers"
 export const BUILT_IN_AI_PROVIDER_LOGO = readFrogLogo
 
 export type ProviderCapability = FeatureKey | "customAction" | "languageDetection"
@@ -43,6 +44,7 @@ const BUILT_IN_AI_CAPABILITIES: readonly ProviderCapability[] = [
   "noteSuggestion",
   "customAction",
   "languageDetection",
+  "chat",
 ]
 
 export interface LocalProviderRef<T extends ProviderConfig = ProviderConfig> {
@@ -74,6 +76,7 @@ const LOCAL_PROVIDER_CAPABILITY_PREDICATES = {
   noteSuggestion: isLLMProviderConfig,
   customAction: isLLMProviderConfig,
   languageDetection: isLLMProviderConfig,
+  chat: isLLMProviderConfig,
 } as const satisfies Record<ProviderCapability, ProviderConfigPredicate>
 
 export type ProviderConfigForCapability<C extends ProviderCapability> =
@@ -198,10 +201,15 @@ export function isLocalProviderConfigCompatibleWithCapability<C extends Provider
   return getLocalProviderPredicateForCapability(capability)(providerConfig)
 }
 
+/** The Built-in AI model a fresh install runs a capability on: Chat has its own. */
+export function getDefaultBuiltInAiProviderId(capability: ProviderCapability): BuiltInAiProviderId {
+  return capability === "chat" ? DEFAULT_CHAT_PROVIDER_ID : DEFAULT_BUILT_IN_AI_PROVIDER_ID
+}
+
 /**
  * The Built-in AI provider ids that can run a capability: one per model in the
- * list, or, with no list at hand, the default model's, so a caller that only
- * needs "some Built-in AI" still has one to offer.
+ * list, or, with no list at hand, the capability's default model's, so a
+ * caller that only needs "some Built-in AI" still has one to offer.
  */
 export function getSystemProviderIdsForCapability(
   capability: ProviderCapability,
@@ -212,15 +220,15 @@ export function getSystemProviderIdsForCapability(
   }
   return models
     ? models.map((model) => getBuiltInAiProviderId(model.id))
-    : [DEFAULT_BUILT_IN_AI_PROVIDER_ID]
+    : [getDefaultBuiltInAiProviderId(capability)]
 }
 
 /**
  * Whether a stored provider id can serve a capability. Any well-formed Built-in
  * AI id passes, whether or not a model list names it: the list comes from the
- * network, and a config must not stop parsing because the server dropped a
- * model or could not be reached. A model that cannot run fails at run time, and
- * the UI marks it unavailable.
+ * network, and a choice must not be refused or dropped because the server
+ * dropped a model or could not be reached. A model that cannot run fails at
+ * run time, and the UI marks it unavailable.
  */
 export function doesProviderSupportsCapability(
   capability: ProviderCapability,
@@ -276,6 +284,22 @@ export function getSelectableProvidersForCapability(
   )
 
   return [...systemProviders, ...localProviders]
+}
+
+/**
+ * Whether a feature can run on the provider it resolved: one that exists and,
+ * for a provider of the user's own, is turned on. The config schema does not
+ * check a feature's choice (a provider deleted or turned off here, or on a
+ * device that synced, leaves it pointing nowhere), so each feature checks it
+ * where it runs and does without it there: page, selection and input
+ * translation and subtitles ask for a new choice (subtitles hold their lines
+ * until the provider changes), and language detection falls back to the
+ * detection that needs none.
+ */
+export function isUsableProviderRef<T extends ResolvedProviderRef>(
+  provider: T | null | undefined,
+): provider is T {
+  return !!provider && (provider.kind !== "local" || provider.config.enabled)
 }
 
 /**

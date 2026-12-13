@@ -1,4 +1,5 @@
 import { IconSettings } from "@tabler/icons-react"
+import { ConfigSyncNotices, ConfigSyncOnOpen } from "@/components/config-sync/config-sync-notices"
 import { UserAccountMenuPopup } from "@/components/user-account-menu"
 import { useFeatureOn } from "@/hooks/use-feature-on"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
@@ -17,12 +18,11 @@ import { SiteControlToggle } from "./components/site-control-toggle"
 import { StoreReviewPrompt } from "./components/store-review-prompt"
 import TranslateButton from "./components/translate-button"
 import TranslatePromptSelector from "./components/translate-prompt-selector"
-import { TranslationHubButton } from "./components/translation-hub-button"
 import TranslationModeSelector from "./components/translation-mode-selector"
+import { UsageRing } from "./components/usage-ring"
 
 function App() {
   const pageTranslationOn = useFeatureOn("pageTranslation")
-  const translationHubOn = useFeatureOn("translationHub")
 
   return (
     <>
@@ -34,10 +34,16 @@ function App() {
           <div className="flex items-center justify-between gap-2">
             {ACCOUNT_FEATURES_ENABLED ? <UserAccountMenuPopup /> : <span />}
             <div className="flex shrink-0 items-center gap-1">
-              {ACCOUNT_FEATURES_ENABLED && translationHubOn && <TranslationHubButton />}
+              {ACCOUNT_FEATURES_ENABLED && <UsageRing />}
               <SimpleModeButton />
             </div>
           </div>
+          {ACCOUNT_FEATURES_ENABLED && (
+            <>
+              <ConfigSyncOnOpen />
+              <ConfigSyncNotices />
+            </>
+          )}
           <LanguageOptionsSelector />
           <ProvidersField />
           {pageTranslationOn && <TranslatePromptSelector />}

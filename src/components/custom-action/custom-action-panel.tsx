@@ -3,12 +3,14 @@ import type { PrimitiveAtom } from "jotai"
 import type { ReactNode } from "react"
 import type { CustomActionRequest } from "./atoms"
 import type { SaveToNotebaseOutcome } from "./use-save-to-notebase"
+import type { NoteEdits } from "@/utils/notebase/note-edit"
 import type { ProviderSelectorOption } from "@/utils/providers/provider-display"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
-import { createContext, use, useEffect, useMemo, useRef } from "react"
+import { createContext, use, useEffect, useMemo, useRef, useState } from "react"
 import { Icon } from "@/components/icon"
 import { useBuiltInAiModels } from "@/components/llm-providers/use-built-in-ai-models"
 import { useHostedAiProviderOptions } from "@/components/llm-providers/use-hosted-ai-provider-options"
+import { ReadAloudSourceContext } from "@/components/read-aloud-language/use-read-aloud-selection"
 import { SelectionPopover } from "@/components/ui/selection-popover"
 import { SelectionToolbarErrorAlert } from "@/components/ui/selection-popover/selection-toolbar-error-alert"
 import {
@@ -16,12 +18,22 @@ import {
   SelectionToolbarProviderSelect,
 } from "@/components/ui/selection-popover/selection-toolbar-footer-content"
 import { SelectionToolbarTitleContent } from "@/components/ui/selection-popover/selection-toolbar-title-content"
+import {
+  EDITED_SOURCE_REGENERATE_CLASS_NAME,
+  useSourceTextEdit,
+} from "@/components/ui/selection-popover/source-text-edit"
 import { ANALYTICS_FEATURE, ANALYTICS_SURFACE } from "@/types/analytics"
 import { createFeatureUsageContext, trackFeatureUsed } from "@/utils/analytics"
 import { classifyResolvedProvider } from "@/utils/analytics-provider"
 import { configFieldsAtomMap, writeConfigAtom } from "@/utils/atoms/config"
+import { configSyncLockedAtom, isLockedAction } from "@/utils/config-sync/locked"
 import { getSourceDocumentTitle } from "@/utils/content/document-title"
 import { findSelectionToolbarAction, patchSelectionToolbarAction } from "@/utils/custom-actions"
+import {
+  applyNoteEdits,
+  getEditableNoteFields,
+  getSavedNoteFields,
+} from "@/utils/notebase/note-edit"
 import {
   getSelectableProvidersForCapability,
   resolveProviderRefForCapability,
@@ -29,12 +41,14 @@ import {
 import { customActionRequestAtom } from "./atoms"
 import { CustomActionContent } from "./custom-action-content"
 import { CustomActionToolButton } from "./custom-action-tool-button"
+import { EditNoteButton, NoteFieldsEditor } from "./note-fields-editor"
 import { SaveToNotebaseButton } from "./save-to-notebase-button"
 import {
   buildCustomActionExecutionPlan,
   useCustomActionExecution,
   useCustomActionWebPageContext,
 } from "./use-custom-action-execution"
+import { useNoteEdits } from "./use-note-edits"
 
 // The shared action card, in parts each host puts together:
 //
@@ -58,6 +72,7 @@ function useCustomActionPanelState(requestAtom: PrimitiveAtom<CustomActionReques
   const selectionToolbarConfig = useAtomValue(configFieldsAtomMap.selectionToolbar)
   const providersConfig = useAtomValue(configFieldsAtomMap.providersConfig)
   const setConfig = useSetAtom(writeConfigAtom)
+  const lockedRecords = useAtomValue(configSyncLockedAtom)
   const trackedFailureKeyRef = useRef<string | null>(null)
   const open = request !== null
   const actionId = request?.actionId ?? null
@@ -91,15 +106,16 @@ function useCustomActionPanelState(requestAtom: PrimitiveAtom<CustomActionReques
   )
 
   const webPageContext = useCustomActionWebPageContext(open, request?.sessionKey ?? 0)
+  const needsUpdate = !!action && isLockedAction(lockedRecords, action.id)
   const { executionContext, error: precheckError } = useMemo(
     () =>
       buildCustomActionExecutionPlan(
-        { language, action, provider },
+        { language, action, provider, needsUpdate },
         cleanSelection,
         request?.contextText ?? "",
         webPageContext,
       ),
-    [action, cleanSelection, language, provider, request?.contextText, webPageContext],
+    [action, cleanSelection, language, provider, needsUpdate, request?.contextText, webPageContext],
   )
   const execution = useCustomActionExecution({
     bodyRef,
@@ -136,24 +152,96 @@ function useCustomActionPanelState(requestAtom: PrimitiveAtom<CustomActionReques
     })
   }, [action, precheckError, provider, request])
 
+  const error = execution.error ?? precheckError
+  const isRunning = webPageContext === undefined || (executionContext ? execution.isRunning : false)
+  const result = executionContext ? execution.result : null
+  // Only a finished answer is saved, so only it can be edited first.
+  const finishedResult = !isRunning && !error ? result : null
+  const noteEdits = useNoteEdits(finishedResult)
+  const savedFields = useMemo(() => (action ? getSavedNoteFields(action) : []), [action])
+  const editableFields = finishedResult ? getEditableNoteFields(savedFields) : []
+  const editedNote = finishedResult
+    ? applyNoteEdits(finishedResult, noteEdits.edits, editableFields)
+    : null
+  const invalidFieldNames = editedNote?.invalidFieldNames ?? []
+  // While a save runs the editor is read-only: the save took the note as it
+  // was when pressed, so later typing would show but not be saved.
+  const [saving, setSaving] = useState(false)
+  // The reader's fix of the selected text, for Regenerate to run on. The
+  // request is what the answer was made from, so a new request (a regenerate
+  // or a new selection) drops the fix.
+  const sourceEdit = useSourceTextEdit(request?.selectionText ?? null, request)
+  // The note editor closes with its edits kept, but for one Save cannot take
+  // (text in a number field): closed, nothing would show why Save is off.
+  const closeNoteEditor = () => {
+    if (noteEdits.edits && invalidFieldNames.length > 0) {
+      noteEdits.setEdits(
+        Object.fromEntries(
+          Object.entries(noteEdits.edits).filter(([name]) => !invalidFieldNames.includes(name)),
+        ),
+      )
+    }
+    noteEdits.setOpen(false)
+  }
+  // One editor at a time: Enter finishes the one in use. The text editor
+  // closes as if cancelled.
+  const setSourceEditing = (editing: boolean) => {
+    if (editing) closeNoteEditor()
+    sourceEdit.setEditing(editing)
+  }
+  const setNoteEditorOpen = (isOpen: boolean) => {
+    if (!isOpen) {
+      closeNoteEditor()
+      return
+    }
+    sourceEdit.setEditing(false)
+    noteEdits.setOpen(true)
+  }
+
   if (!request) {
     return null
   }
 
-  const error = execution.error ?? precheckError
-  const isRunning = webPageContext === undefined || (executionContext ? execution.isRunning : false)
   return {
     request,
     action,
+    needsUpdate,
     providerId: provider?.id ?? "",
     providers,
     bodyRef,
     targetCode: language.targetCode,
-    result: executionContext ? execution.result : null,
+    result,
     thinking: executionContext ? execution.thinking : null,
     error,
     isRunning,
     status: isRunning ? ("streaming" as const) : error ? ("error" as const) : ("done" as const),
+    sourceEdit: { ...sourceEdit, setEditing: setSourceEditing },
+    noteEditor: {
+      fields: editableFields,
+      edits: noteEdits.edits,
+      setEdits: noteEdits.setEdits,
+      open: noteEdits.open,
+      setOpen: setNoteEditorOpen,
+      /**
+       * Enter: back to the card, which shows the edits; saving is the Save
+       * button's. An edit Save cannot take keeps the editor open, where its
+       * field is marked.
+       */
+      done: () => {
+        if (invalidFieldNames.length === 0) noteEdits.setOpen(false)
+      },
+      /** Puts back the edits the editor opened with, and closes it. */
+      cancel: (editsWhenOpened: NoteEdits | undefined) => {
+        noteEdits.setEdits(editsWhenOpened)
+        noteEdits.setOpen(false)
+      },
+      saving,
+      setSaving,
+      /** The answer as it will be saved: with the reader's edits, once it is finished. */
+      note: editedNote?.values ?? result,
+      edited: editedNote?.edited ?? false,
+      invalidFieldNames,
+    },
     titleText: (webPageContext?.webTitle ?? getSourceDocumentTitle()) || null,
     // Speech and Notebase saves count the card by where it sits: on video
     // subtitles, or by text on a page, however the card was opened.
@@ -168,7 +256,15 @@ function useCustomActionPanelState(requestAtom: PrimitiveAtom<CustomActionReques
         }),
       })
     },
-    regenerate: () => setRequest({ ...request, rerunNonce: request.rerunNonce + 1 }),
+    regenerate: () =>
+      setRequest({
+        ...request,
+        // Runs on the reader's fix, when there is one.
+        ...(sourceEdit.next === null
+          ? {}
+          : { selectionText: sourceEdit.next, cleanSelection: sourceEdit.next }),
+        rerunNonce: request.rerunNonce + 1,
+      }),
   }
 }
 
@@ -214,20 +310,48 @@ function Header() {
 }
 
 function Body() {
-  const { action, bodyRef, cardSurface, error, request, result, status, targetCode, thinking } =
-    useCustomActionPanel()
+  const {
+    action,
+    bodyRef,
+    cardSurface,
+    error,
+    noteEditor,
+    request,
+    result,
+    sourceEdit,
+    status,
+    targetCode,
+    thinking,
+  } = useCustomActionPanel()
   return (
     <SelectionPopover.Body key={`${request.sessionKey}:${request.selectionText}`} ref={bodyRef}>
-      <CustomActionContent
-        action={action}
-        status={status}
-        selection={request.cleanSelection}
-        targetCode={targetCode}
-        selectionContent={request.selectionText}
-        value={result}
-        thinking={thinking}
-        speakSurface={cardSurface}
-      />
+      <ReadAloudSourceContext value={request.readAloud}>
+        <CustomActionContent
+          action={action}
+          status={status}
+          selection={request.cleanSelection}
+          targetCode={targetCode}
+          sourceEdit={sourceEdit}
+          // The card shows what Save will keep, edits and all.
+          value={noteEditor.note}
+          thinking={thinking}
+          speakSurface={cardSurface}
+          noteEditor={
+            noteEditor.open && result ? (
+              <NoteFieldsEditor
+                fields={noteEditor.fields}
+                note={result}
+                edits={noteEditor.edits}
+                invalidFieldNames={noteEditor.invalidFieldNames}
+                onEditsChange={noteEditor.setEdits}
+                readOnly={noteEditor.saving}
+                onDone={noteEditor.done}
+                onCancel={noteEditor.cancel}
+              />
+            ) : null
+          }
+        />
+      </ReadAloudSourceContext>
       <SelectionToolbarErrorAlert error={error} />
     </SelectionPopover.Body>
   )
@@ -247,25 +371,48 @@ function Footer({
   getNoteOrigin?: () => NoteOriginInput | null
   onSave?: (outcome: SaveToNotebaseOutcome) => void
 }) {
-  const { action, cardSurface, error, isRunning, regenerate, request, result, titleText } =
-    useCustomActionPanel()
+  const {
+    action,
+    cardSurface,
+    error,
+    isRunning,
+    noteEditor,
+    regenerate,
+    request,
+    sourceEdit,
+    titleText,
+  } = useCustomActionPanel()
   return (
     <SelectionToolbarFooterContent
       start={children}
       paragraphsText={request.contextText}
       titleText={titleText}
       onRegenerate={regenerate}
+      regenerateClassName={
+        sourceEdit.next === null ? undefined : EDITED_SOURCE_REGENERATE_CLASS_NAME
+      }
     >
       {action && (
         <>
+          {noteEditor.fields.length > 0 && (
+            <EditNoteButton pressed={noteEditor.open} onPressedChange={noteEditor.setOpen} />
+          )}
           <SaveToNotebaseButton
             action={action}
             failed={!!error}
             isRunning={isRunning}
-            result={result}
+            result={noteEditor.note}
+            edited={noteEditor.edited}
+            invalid={noteEditor.invalidFieldNames.length > 0}
+            onSavingChange={noteEditor.setSaving}
             surface={cardSurface}
             getNoteOrigin={getNoteOrigin ?? (() => request.noteOrigin)}
-            onSave={onSave}
+            onSave={(outcome) => {
+              // Saved, or on its way through a sign-in or a new Notebase: the
+              // editor's work is done. A failed save keeps it open to retry.
+              if (outcome !== "failed") noteEditor.setOpen(false)
+              onSave?.(outcome)
+            }}
           />
           <CustomActionToolButton action={action} />
         </>
@@ -281,8 +428,12 @@ function Footer({
  * must not fire hosted-AI session/status requests.
  */
 function ProviderSelect() {
-  const { changeProvider, providerId, providers } = useCustomActionPanel()
+  const { changeProvider, needsUpdate, providerId, providers } = useCustomActionPanel()
   const options: ProviderSelectorOption[] = useHostedAiProviderOptions("customAction", providers)
+  // Not for an action a newer build changed: this build does not change it
+  // (`locked.ts`). No sync would note the change, and the update lands the
+  // cloud's copy over it.
+  if (needsUpdate) return null
   return (
     <SelectionToolbarProviderSelect
       providers={options}

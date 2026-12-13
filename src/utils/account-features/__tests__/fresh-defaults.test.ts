@@ -1,8 +1,7 @@
+import { DEFAULT_BUILT_IN_AI_PROVIDER_ID, isAPIProviderConfig } from "@read-frog/providers"
 import { expect, it, vi } from "vitest"
 import { configSchema } from "@/types/config/config"
-import { isAPIProviderConfig } from "@/types/config/provider"
 import { DEFAULT_CONFIG, buildFreshDefaultConfig } from "@/utils/constants/config"
-import { DEFAULT_BUILT_IN_AI_PROVIDER_ID } from "@/utils/constants/provider-ids"
 import { DEFAULT_PROVIDER_CONFIG } from "@/utils/constants/providers"
 
 vi.mock("../flag", () => ({ ACCOUNT_FEATURES_ENABLED: false }))

@@ -1,8 +1,8 @@
+import type { APIProviderConfig, BuiltInAiProviderId } from "@read-frog/providers"
 import type { AutosaveController } from "@/components/form/autosave-controller"
-import type { APIProviderConfig } from "@/types/config/provider"
 import type { FeatureKey } from "@/utils/constants/feature-providers"
-import type { BuiltInAiProviderId } from "@/utils/constants/provider-ids"
 import type { HostedAiUpgradePlan } from "@/utils/hosted-ai/types"
+import { findHostedAiModel, isLLMProvider } from "@read-frog/providers"
 import { IconChevronRight } from "@tabler/icons-react"
 import { useSelector } from "@tanstack/react-store"
 import { useAtomValue, useSetAtom } from "jotai"
@@ -31,17 +31,16 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/base-ui/collapsible"
 import { Switch } from "@/components/ui/base-ui/switch"
-import { isLLMProvider } from "@/types/config/provider"
 import { configAtom, configFieldsAtomMap, writeConfigAtom } from "@/utils/atoms/config"
+import { configSyncLockedAtom, isLockedAction } from "@/utils/config-sync/locked"
 import {
   buildFeatureProviderPatch,
-  FEATURE_KEYS,
   FEATURE_PROVIDER_DEFS,
+  getAvailableFeatureKeys,
   getFeatureLabelI18nKey,
 } from "@/utils/constants/feature-providers"
 import { API_PROVIDER_ITEMS } from "@/utils/constants/providers"
 import { getSelectionToolbarActions, patchSelectionToolbarAction } from "@/utils/custom-actions"
-import { findHostedAiModel } from "@/utils/hosted-ai/models"
 import { i18n } from "@/utils/i18n"
 import {
   BUILT_IN_AI_PROVIDER_LOGO,
@@ -317,6 +316,11 @@ function NameField() {
       name="name"
       validators={{
         onChange: ({ value }) => {
+          // Two providers may have one name (sync keeps both of two made
+          // alike on two devices), and every save runs this check: only a
+          // name the user gives this provider here is checked.
+          const stored = providersConfig.find((provider) => provider.id === providerId)
+          if (value === stored?.name) return undefined
           const providerWithSameName = providersConfig.find(
             (provider) => provider.name === value && provider.id !== providerId,
           )
@@ -441,30 +445,32 @@ function CompatibleFeatureAssignments() {
     return null
   }
 
-  return FEATURE_KEYS.filter(
-    (featureKey) =>
-      FEATURE_PROVIDER_DEFS[featureKey].isProvider(providerType) &&
-      // While translationOnly page mode is active, providers without markup
-      // support cannot take the page-translate assignment (translation-only-gate.ts).
-      !(
-        featureKey === "pageTranslation" &&
-        config.pageTranslation.mode === "translationOnly" &&
-        !providerSupportsTranslationOnlyMode(providerType)
-      ),
-  ).map((featureKey) => {
-    const isAssigned = FEATURE_PROVIDER_DEFS[featureKey].getProviderId(config) === providerId
-    return (
-      <AssignmentRow
-        key={featureKey}
-        checked={isAssigned}
-        onCheckedChange={(checked) => {
-          if (checked) void actions.assignFeature(featureKey)
-        }}
-      >
-        {i18n.t(getFeatureLabelI18nKey(featureKey))}
-      </AssignmentRow>
+  return getAvailableFeatureKeys(config)
+    .filter(
+      (featureKey) =>
+        FEATURE_PROVIDER_DEFS[featureKey].isProvider(providerType) &&
+        // While translationOnly page mode is active, providers without markup
+        // support cannot take the page-translate assignment (translation-only-gate.ts).
+        !(
+          featureKey === "pageTranslation" &&
+          config.pageTranslation.mode === "translationOnly" &&
+          !providerSupportsTranslationOnlyMode(providerType)
+        ),
     )
-  })
+    .map((featureKey) => {
+      const isAssigned = FEATURE_PROVIDER_DEFS[featureKey].getProviderId(config) === providerId
+      return (
+        <AssignmentRow
+          key={featureKey}
+          checked={isAssigned}
+          onCheckedChange={(checked) => {
+            if (checked) void actions.assignFeature(featureKey)
+          }}
+        >
+          {i18n.t(getFeatureLabelI18nKey(featureKey))}
+        </AssignmentRow>
+      )
+    })
 }
 
 function LanguageDetectionAssignment({
@@ -558,12 +564,17 @@ function CustomActionAssignments({
     actions,
   } = useProviderEditor()
   const config = useAtomValue(configAtom)
+  const lockedRecords = useAtomValue(configSyncLockedAtom)
 
   if (providerType && !isLLMProvider(providerType)) {
     return null
   }
 
-  return getSelectionToolbarActions(config.selectionToolbar).map((action) => {
+  // Not one a newer build changed: this build does not change it (`locked.ts`).
+  const assignable = getSelectionToolbarActions(config.selectionToolbar).filter(
+    (action) => !isLockedAction(lockedRecords, action.id),
+  )
+  return assignable.map((action) => {
     const isAssigned = action.providerId === providerId
     return (
       <AssignmentRow

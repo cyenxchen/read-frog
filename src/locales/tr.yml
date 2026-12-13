@@ -21,6 +21,10 @@ contextMenu:
   showOriginal: Orijinali Göster
 sidePanel:
   firefoxUserActionHint: Firefox'ta Read Frog'u tarayıcının kenar çubuğundan açın.
+  firefoxUserActionShortcutHint: "Firefox'ta Read Frog'u tarayıcının kenar çubuğundan açın veya $1 tuşlarına basın."
+  commands:
+    panel: "Yan paneli aç veya kapat"
+    translate: "Yan panelde Çevir'i aç"
   firefoxUserActionHelpText: Firefox kenar çubuğunu açmayı öğrenin
   firefoxUserActionHelpUrl: https://support.mozilla.org/tr/kb/use-sidebar-access-tools-and-vertical-tabs
   tools:
@@ -34,6 +38,63 @@ sidePanel:
   followSelection: "Sayfada seçtiğim metni çevir"
   comingSoon: "Yakında"
   chatDescription: "Okuduğun sayfa hakkında yapay zekâya soru sor, kelimeleri okurken kaydet."
+  chat:
+    newChat: "Yeni sohbet"
+    history: "Geçmiş"
+    historyEmpty: "Henüz sohbet yok"
+    deleteConversation: "Sohbeti sil"
+    placeholder: "Bu sayfa hakkında sor"
+    placeholderNoPage: "Bir şey sor"
+    send: "Gönder"
+    stop: "Durdur"
+    retry: "Tekrar dene"
+    model: "Model"
+    scrollToEnd: "Son mesaja git"
+    empty:
+      title: "Ne okuyorsun?"
+    suggestions:
+      summarize: "Bu sayfayı özetle"
+      explainSelection: "Seçtiğim metni açıkla"
+      keyWords: "Bu sayfada öğrenmeye değer kelimeleri seç"
+      reviewNotes: "Son kaydettiğim kelimelerden beni sına"
+    context:
+      attachPage: "Bu sayfayı ekle"
+      detachPage: "Bu sayfayı ekleme"
+      detachSelection: "Seçimi ekleme"
+    tools:
+      readPage: "Sayfa okundu"
+      readPagePart: "Sayfanın $1. bölümü okundu"
+      readingPage: "Sayfa okunuyor"
+      searchedPage: "Sayfada “$1” arandı"
+      searchingPage: "Sayfada “$1” aranıyor"
+      notebook:
+        listNotebases: "Notebase listeleme"
+        getNotebaseSchema: "Notebase alanlarını görüntüleme"
+        listNotes: "Not arama"
+        getNote: "Not görüntüleme"
+        listCards: "Kart listeleme"
+        getCard: "Kart görüntüleme"
+        getStudyStats: "Çalışma istatistiklerini görüntüleme"
+        getReviewBacklog: "Biriken tekrarları görüntüleme"
+        listReviewHistory: "Tekrar geçmişini görüntüleme"
+        getStudySettings: "Çalışma ayarlarını görüntüleme"
+        createNotebase: "Notebase oluşturma"
+        createNotes: "Not kaydetme"
+        updateNotes: "Not değiştirme"
+        deleteNotes: "Not silme"
+        setCardSuspended: "Kartı askıya alma veya sürdürme"
+        recordReview: "Tekrar kaydetme"
+        undoReview: "Tekrarı geri alma"
+    compaction:
+      running: "Önceki mesajlar özetleniyor"
+      summarized: "Önceki mesajlar özetlendi"
+      trimmed: "Önceki mesajlar modele sığması için kısaltıldı"
+    errors:
+      noModel: "Önce sohbet için bir model seç."
+      tooLong: "Bu sohbet model için çok uzun. Yeni bir sohbet başlat."
+      cutOff: "Modelin yanıtı tamamlanmadan kesildi. Tekrar dene veya bir seferde daha azını iste."
+      tooManySteps: "Yanıt çok fazla adım gerektirdi ve durduruldu. Devam etmesi için tekrar dene veya tek seferde daha azını iste."
+      disconnected: "Read Frog ile bağlantı koptu. Tekrar dene."
   reviewDescription: "Hangi kelimelerin tekrar zamanının geldiğini ve kaçını öğrendiğini gör."
   tooNarrow:
     title: "Panel çok dar"
@@ -65,8 +126,12 @@ popup:
       translationOnly:
         current: "Geçerli mod: Yalnızca çeviri"
         action: İki dilli moda geçmek için tıklayın
-  hub:
-    tooltip: Birden fazla çeviri modeliyle aynı anda metin çevirin
+  usage:
+    builtInAi: Yerleşik AI
+    aiSubtitles: Yapay zekâ altyazıları
+    needsPro: Pro gerekir
+    unavailable: Kullanılamıyor
+    openUsagePage: Kullanım sayfasını aç
   blog:
     notification: Read Frog'da yenilikler
   aiSmartContext: AI Akıllı Bağlam
@@ -89,6 +154,11 @@ popup:
     joinWechat: WeChat Grubuna Katıl
     starGithub: Github'da Yıldız Ver
     rateUs: Bizi Değerlendirin
+configSync:
+  accountSwitched: "Bu hesabın ayarlarına geçildi. Önceki ayarlarınız yapılandırma yedeklerinde."
+  dismiss: "Anladım"
+  locked: "Güncellemeden sonra kullanılabilir"
+  lockedDescription: "Uzantının daha yeni bir sürümüyle oluşturuldu. Düzenlemek için uzantıyı güncelleyin."
 errorRecovery:
   title: Bir sorun oluştu
   description: Kurtarma modu etkin. Geçerli ayarlarınızı yedek olarak dışa aktarabilir, ardından ayarları sıfırlayıp tekrar deneyebilirsiniz.
@@ -124,14 +194,15 @@ options:
     open: Ayarları ara
   sidebar:
     toggle: Kenar çubuğunu aç/kapat
+    readAndTranslate: "Okuma ve Çeviri"
+    tools: "Araçlar"
+    learn: "Öğren"
     settings: Ayarlar
-    features: Özellikler
-    translation: Çeviri
     product: Ürün
   pdf:
-    title: "PDF"
+    title: "PDF'ler"
     pageDescription: "PDF'leri Read Frog web sitesinde çevirin ya da Read Frog araçlarıyla okuyun."
-    demoImageAlt: 'Tarayıcının kendi PDF görüntüleyicisi, sağ üstte "Read Frog''da aç" düğmesiyle'
+    demoImageAlt: "Read Frog web sitesinde yan yana bir PDF ve çevirisi, seçilen bir kelime Sözlük'te açık"
     open: "Aç"
     translate:
       title: "PDF çevir"
@@ -142,6 +213,82 @@ options:
       viewerButton:
         title: 'Tarayıcının PDF görüntüleyicisinde "Read Frog''da aç" düğmesini göster'
         description: "Uzantı, tarayıcının yerleşik PDF görüntüleyicisinde çalışamaz. Bu düğme aynı PDF'yi Read Frog PDF okuyucuda açar."
+  ebooks:
+    title: "E-kitaplar"
+    pageDescription: "EPUB kitapları web sitesindeki Read Frog okuyucusunda, her paragrafın altında çevirisiyle okuyun."
+    demoImageAlt: "Read Frog okuyucusunda açılmış bir e-kitap, her paragrafın altında çevirisi var"
+    library:
+      title: "Kitaplığınız"
+      progress: "%$1 okundu"
+      continue: "Okumaya devam et"
+      start: "Okumaya başla"
+      open: "Kitaplığı aç"
+      openDescription: "Başka bir kitap okuyun ya da yeni bir kitap yükleyin."
+      empty:
+        title: "Henüz kitap yok"
+        description: "Bir EPUB yükleyin ve her paragrafın altında çevirisiyle okuyun. Kaldığınız yer okurken kaydedilir."
+        action: "Kitap yükle"
+    translation:
+      title: "Kitaptaki çeviri"
+      description: "Okuyucudaki paragraf çevirisi ve seçili metin çevirisi, web sayfalarıyla aynı ayarları kullanır."
+  notebase:
+    title: "Notebase"
+    pageDescription: "Okurken kaydettiğiniz kelimeler ve açıklamalar Notebase'e gider. Read Frog bunları kartlara dönüştürür ve unutmadan önce tekrar etmeniz için planlar."
+    demoImageAlt: "Read Frog web sitesinde bir makaleden kaydedilen kelimelerin bulunduğu Notebase ve yanında bunlardan birinin tekrar kartı"
+    yours:
+      title: "Notebase'leriniz"
+    review:
+      title: "Tekrar"
+      description: "Tüm Notebase'lerdeki kartlar birlikte tekrar edilir."
+      dueOne: "Bugün tekrar edilecek $1 kart var."
+      dueOther: "Bugün tekrar edilecek $1 kart var."
+      start: "Tekrara başla"
+    manage:
+      title: "Notebase'leri yönet"
+      description: "Kaydettiğiniz kelimeleri görün, Notebase oluşturun, alanları ve kart şablonlarını düzenleyin."
+      open: "Aç"
+    save:
+      title: "Kelimeler nasıl eklenir"
+      selection:
+        title: "Okurken kaydet"
+        description: "Sözlük ve Cümle Analizi gibi AI eylemlerinin sonuç kartında “Notebase'e Kaydet” vardır; tek tıkla kaydedilir."
+      assistant:
+        title: "Bir AI asistanına kaydettir"
+        description: "ChatGPT'yi veya Claude'u bağlayın, ona bir makale gönderin ve zor kelimeleri kaydetmesini isteyin."
+  mcp:
+    title: "AI Asistanlarını Bağla"
+    pageDescription: "ChatGPT, Claude ve diğer AI asistanları Read Frog Notebase'lerinizi okuyup yazabilsin: kelime kaydetsin, sizi sınasın, tekrarlarınızı planlasın. Bu özellik MCP ile çalışır ve tüm planlarda kullanılabilir."
+    demoImageAlt: "Bir AI asistanı, bir makaledeki zor kelimeleri Read Frog Notebase'ine kaydediyor"
+    connect:
+      title: "Bağla"
+      chatgpt:
+        description: "Read Frog, ChatGPT uygulama dizininde yer alıyor. Oradan ekleyin ve istendiğinde Read Frog hesabınızla giriş yapın."
+        action: "ChatGPT'de bağla"
+      claude:
+        description: "Read Frog, Claude bağlayıcı dizininde yer alıyor. Oradan ekleyin ve istendiğinde Read Frog hesabınızla giriş yapın."
+        action: "Claude'da bağla"
+      other:
+        title: "Diğer istemciler"
+        description: "Codex, Claude Code, Cursor gibi uzak MCP sunucularını destekleyen istemcilerde bu sunucu adresini ekleyin ve ilk kullanımda giriş yapın."
+        serverUrl: "MCP sunucu adresi"
+        guide: "Kurulum rehberi"
+    prompts:
+      title: "Şunları sorabilirsiniz"
+      saveWords: "Bu makaledeki zor kelimeleri Read Frog'a kaydet"
+      quiz: "Bu hafta kaydettiğim kelimelerden 5 çoktan seçmeli soru sor"
+      dueToday: "Bugün kaç kart tekrar etmem gerekiyor, ne kadar sürer?"
+      needs: "Gereken izin: $1"
+      grantSeparator: ", "
+      grants:
+        notebasesRead: "Not tabanları ve alanlar · Okuma"
+        notesWrite: "Not içeriği · Okuma ve yazma"
+        notesRead: "Not içeriği · Okuma"
+        studyRead: "Tekrarlar ve öğrenme geçmişi · Okuma"
+      more: "Daha fazla fikir"
+    manage:
+      title: "Yönet"
+      description: "Bağlı uygulamalar, her birinin erişimi ve bugünkü araç çağrıları web sitesinde; bağlantıları da oradan kaldırabilirsiniz."
+      open: "Aç"
   tools:
     translationHub: Çeviri Merkezi
   helpAndCommunity:
@@ -247,6 +394,7 @@ options:
         inputTranslation: Giriş çevirisi
         languageDetection: Dil algılama
         pdfTranslation: PDF çevirisi
+        chat: Sohbet
     sponsorCta: Hızlı ve uygun maliyetli yapay zekâ al
     sponsorCtaJalapenoCloud: "Black Friday, DS4.1 Flash %50 indirimli"
     sponsorCtaIfapi: READFROG koduyla +%10 bakiye
@@ -388,12 +536,14 @@ options:
         inputTranslation: Giriş çevirisi
         videoSubtitles: Video altyazıları
         noteSuggestion: Not önerileri
+        chat: Sohbet
       descriptions:
         pageTranslation: Sayfanın tamamını iki dilli ya da değiştirme modunda çevirir.
         selectionTranslation: "Seçtiğiniz metni çevirir; sözcük notlarının anlamı da buradan gelir."
         inputTranslation: Bir metin kutusuna yazdıklarınızı göndermeden önce çevirir.
         videoSubtitles: Video oynatıcıda görünen altyazıları çevirir.
         noteSuggestion: Seçim çevirisinden sonra Notebase'inize kaydetmeye değer kelimeler önerir.
+        chat: "Yan paneldeki Sohbet'te sayfa hakkında sorduklarınızı yanıtlar."
     languageDetection:
       title: Dil algılama
       description: Otomatik çeviri dil algılama ve Konuşma ses seçimi doğruluğunu etkiler.
@@ -454,10 +604,37 @@ options:
       patterns:
         enterUrlPattern: URL deseni girin (örn. example.com)
         urlPattern: URL Deseni
+    shortcuts:
+      manage: "Kısayolları yönet"
     config:
       title: Yapılandırma
+      cloudSync:
+        title: "Otomatik bulut eşitleme"
+        description: "Ayarlarınızı, yapay zekâ eylemlerinizi ve API sağlayıcılarınızı oturum açtığınız tarayıcılar arasında eşitler. API anahtarları bu cihazda kalır ve asla yüklenmez."
+        signInHint: "Oturum açınca kullanılabilir."
+        signIn: "Oturum aç"
+        upgradeTooltip: "Otomatik bulut eşitleme Pro ve üstü planlarla gelir"
+        lastSync: "Son eşitleme: $1"
+        never: "Henüz eşitlenmedi"
+        syncNow: "Şimdi eşitle"
+        syncing: "Eşitleniyor..."
+        result:
+          synced: "Eşitlendi"
+          failed: "Eşitleme başarısız oldu. Kendiliğinden yeniden denenecek."
+          signedOut: "Eşitlemek için oturum açın."
+          subscription: "Otomatik bulut eşitleme Pro ve üstü planlarla gelir."
+          rateLimited: "Çok sık eşitleniyor. Biraz sonra yeniden denenecek."
+          outdated: "Bu sürüm artık eşitleyemiyor. Uzantıyı güncelleyin."
+        status:
+          retry: "Eşitleme başarısız oldu. Sonraki deneme: $1"
+          rateLimited: "Şimdilik duraklatıldı. Sonraki eşitleme: $1"
+          outdated: "Uzantının bu sürümü artık eşitleyemiyor. Eşitlemeye devam etmek için güncelleyin."
+          signedOut: "Oturum kapandı. Eşitlemeye devam etmek için yeniden oturum açın."
+          limit: "Eşitlenen içerik sınırına ulaştı, bu yüzden bir kısmı eşitlenmedi."
+          tooLarge: "Bazı öğeler eşitlemek için çok büyük."
+          locked: "$1 öğe uzantının daha yeni bir sürümünü gerektiriyor."
       googleDrive:
-        title: Google Drive bulut senkronizasyonu
+        title: Google Drive senkronizasyonu
         description: Uzak daha yeniyse indirir, yerel daha yeniyse yükler. Sözlükleriniz kendi dosyasında taşınır ve tümüyle değiştirilmek yerine terim terim birleştirilir.
         sync: Google Drive'a Senkronize Et
         syncing: Senkronize ediliyor...
@@ -589,6 +766,7 @@ options:
         title: Yapılandırmayı Sıfırla
         description: Tüm ayarları varsayılan değerlere sıfırla. Sözlükleriniz etkilenmez.
         dialog:
+          syncNote: "Otomatik bulut eşitleme açık, bu yüzden bu sıfırlama diğer cihazlarınıza da gider."
           title: Yapılandırmayı sıfırla
           trigger: Yapılandırmayı sıfırla
           confirm: Onayla
@@ -601,6 +779,12 @@ options:
         sidePanel:
           title: Yan panel
           description: Yüzen butondan Read Frog'u tarayıcı yan panelinde açın
+        cloudSync:
+          title: "Otomatik bulut eşitleme"
+          description: "Ayarlarınızı, yapay zekâ eylemlerinizi ve API sağlayıcılarınızı oturum açtığınız tarayıcılar arasında eşitler. API anahtarları bu cihazda kalır ve asla yüklenmez."
+        toolkit:
+          title: "Araç kutusu"
+          description: "Yüzen butonun üstüne bir araç kutusu butonu ekler. Herhangi bir aracı panelinden açın; hangi araçların sayfada kalacağını ve sırasını seçin."
   shortcuts:
     title: Kısayollar
     pageDescription: Okurken çeviri, sesli okuma ve AI eylemlerini başlatan tuşları belirleyin.
@@ -644,6 +828,17 @@ options:
     actions:
       title: "AI eylemleri"
       description: "Seçili metin üzerinde bir AI eylemi çalıştırır. Özel eylemlerin, burada atayana kadar kısayolu yoktur."
+    sidePanel:
+      title: "Yan panel"
+      description: "Bunlar tarayıcınızın kısayolları, bu yüzden tarayıcının kısayol ayarlarından değiştirilir."
+      panel:
+        title: "Yan paneli aç"
+        description: "Yan paneli Sohbet'te açar. Kapatmak için tekrar basın."
+      translate:
+        title: "Yan panelde çeviri"
+        description: "Yan paneli Çevir'de açar."
+      change: "Değiştir"
+      notSet: "Ayarlanmadı"
     turnedOff: "Kapalı olduğu için bu kısayol, tekrar açılana kadar hiçbir şey yapmaz."
     turnOn: "Aç"
     clash: "“$1” ile aynı kısayol. Birini değiştirin."
@@ -651,8 +846,9 @@ options:
   overlayTools:
     title: Kaplama Araçları
   inputTranslation:
-    title: Giriş Çevirisi
+    title: "Yazdığınız Metin"
     pageDescription: Giriş kutularına yazdıklarınızı göndermeden önce çevirin.
+    demoImageAlt: "Bir müşteriyle sohbet: kendi dilinizde yazdığınız yanıt, göndermeden önce müşterinin diline çevrilir"
     trigger:
       title: Tetikleme
       description: Herhangi bir giriş alanında boşluk tuşuna hızlıca üç kez basarak yazdıklarınızı çevirin.
@@ -703,10 +899,26 @@ options:
     pageTranslationOff: "Sayfa Çevirisi sade modda kapalı"
     tooltips:
       togglePageTranslation: Sayfa çevirisini aç/kapat
+      toggleSidePanel: "Yan paneli aç/kapat"
       floatingButtonOptions: Kayan düğme seçenekleri
       lockPosition: Konumu kilitle
       unlockPosition: Konum kilidini aç
       settings: Ayarlar
+    toolkit:
+      title: "Araç kutusu"
+      tools:
+        sidePanel: "Yan panel"
+        difficultWords: "Zor kelimeler"
+        translate: "Sayfayı çevir"
+      pin: "Sayfaya sabitle"
+      unpin: "Sayfadan kaldır"
+      keepOnScreen:
+        title: "Butonları ekranda tut"
+        description: "Butonlar kenara gizlenmek yerine görünür kalır."
+      frogClick:
+        title: "Kurbağaya tıklama"
+        translate: "Sayfayı çevir"
+        panel: "Yan paneli aç"
   selectionToolbar:
     title: Seçim Araç Çubuğu
     pageDescription: Metin seçtiğinizde hangi eylemlerin görüneceğini ve araç çubuğunun nerede çıkacağını belirleyin.
@@ -756,6 +968,8 @@ options:
       customActionFailed: Özel eylem başarısız oldu
       customActionFailedFallback: Özel eylem isteği başarısız oldu
       actionUnavailable: Seçilen eylem kullanılamıyor
+      actionInvalid: Bu eylemin ayarları birbiriyle çelişiyor, bu yüzden çalıştırılamıyor. Düzeltmek için seçenekler sayfasında açın.
+      actionNeedsUpdate: "Uzantının daha yeni bir sürümüyle oluşturuldu. Kullanmak ya da düzenlemek için uzantıyı güncelleyin."
       missingSelection: Seçili metin yok
       providerDisabled: Seçilen sağlayıcı devre dışı
       providerUnavailable: Seçilen sağlayıcı kullanılamıyor
@@ -872,8 +1086,8 @@ options:
             condition: İçeriği yalnızca alanın bir değeri olduğunda gösterir.
             loop: Her alan için sırayla tekrarlanır. f.name, f.value ve f.type kullanılabilir.
             speak: data-speak içeren her öğe, yanıt tamamlandığında değeri (değer boşsa kendi metnini) sesli okur.
-            speakLang: data-speak-lang okuma dilini belirtir (es veya en-US gibi bir kod), böylece o dilin sesi kullanılır. Belirtilmezse dil otomatik algılanır; tek bir kelimede bu çoğu zaman yanılır.
-            speakAutoplay: data-speak-autoplay içeren öğe, yanıt tamamlandığında kendiliğinden sesli okunur. Yalnızca ilk böyle öğe çalınır.
+            speakLang: data-speak-lang okuma dilini belirtir (es veya en-US gibi bir kod), böylece o dilin sesi kullanılır. Belirtilmezse metin, seçilen metnin dilinde okunur. Yalnızca hedef dilin yazısıyla yazılabilen metin ya da 30 veya daha fazla karakterli (seçilen metnin dili bilinmiyorsa 200) olup hedef dilde algılanan metin hedef dilde okunur.
+            speakAutoplay: data-speak-autoplay içeren öğe, yanıt tamamlandığında kendiliğinden sesli okunur. Böyle birden fazla öğe varsa sırayla, birbiri ardına çalınır.
             status: Duruma göre stil verir. Kapsayıcının data-status değeri streaming, done veya error olur.
             filters: newline_to_br satır sonlarını korur (en sona koyun); lines metni satır listesine böler.
             styles: <style> bloğundaki CSS yalnızca bu sonucun içinde geçerlidir. --rf-* renkleri açık ve koyu temayı izler.
@@ -893,9 +1107,25 @@ options:
             mathFilterInAttribute: $1 filtresini bir öznitelik değerinin içinde kullanmayın. Çizdiği formüllerdeki tırnaklar özniteliği kapatır.
             mediaFilterNotLast: media yalnızca bir çıktının son filtresi olarak çalışır.
             mediaFilterInAttribute: media filtresini bir öznitelik değerinin içinde kullanmayın. Çizdiği görsel veya sesteki tırnaklar özniteliği kapatır.
+            cssTooComplex: "Bu CSS uygulanamayacak kadar karmaşık: $1. Düzenin <style> içindeki CSS'inin hiçbiri uygulanmaz."
+            typeAnswerFilterNotLast: type_answer yalnızca bir çıktının son filtresi olarak çalışır.
+            typeAnswerFilterInAttribute: type_answer filtresini bir öznitelik değerinin içinde kullanmayın. Çizdiği cevap kutusundaki tırnaklar özniteliği kapatır.
+            typeAnswerUnsupported: type_answer burada hiçbir şey göstermez. Bu düzende cevap yazılamaz.
             tooLong: Bu düzen $1 karakterden uzun ve kaydedilemez.
             fieldNotShown: '"$1" bu düzende gösterilmiyor.'
             reservedFieldName: '"$1" alan adı düzenlerde ayrılmıştır. Alanı yeniden adlandırın.'
+          cssLimit:
+            blockDepth: bloklar $1 düzeyden daha derin iç içe
+            parenDepth: parantezler $1 düzeyden daha derin iç içe
+            selectorProduct: iç içe bir kural $1 seçiciden fazlasına çoğalıyor
+            nestedSelectors: iç içe kurallar toplamda $1 seçiciden fazlasına çoğalıyor
+            stringLength: bir bildirimde tırnak içinde $1 karakterden fazla var
+            counters: counters() $1 kereden fazla kullanılıyor
+            has: ":has() $1 kereden fazla kullanılıyor"
+            nthOf: ":nth-child(… of …) $1 kereden fazla kullanılıyor"
+            shadowLayers: bir gölgede $1 katmandan fazla var
+            filterFunctions: bir filtrede $1 fonksiyondan fazla var
+            keyframeSelectors: anahtar karelerde toplam $1 adımdan fazla var
         notebase:
           title: Notebase bağlantısı
           description: Bu eylemin yapılandırılmış sonuçlarını uzak bir Notebase'e kaydedin.
@@ -1291,7 +1521,7 @@ options:
     pageDescription: Tarayıcının sağ tık menüsündeki Read Frog seçeneklerini yönetin.
     demoImageAlt: Bağlam menüsü demosu
   translation:
-    title: Sayfa Çevirisi
+    title: "Web Sayfaları"
     pageDescription: Sayfaların nasıl çevrileceğini belirleyin — mod, kapsam, istemler ve istek limitleri.
     preference:
       title: Temel ayarlar
@@ -1509,6 +1739,7 @@ options:
       noVoicesFound: Ses bulunamadı
       readFrog:
         title: Read Frog sesini kullan
+        description: Açıkken metni Read Frog, kapalıyken Microsoft Edge sesli okuma hizmeti okur.
       language:
         title: Dil sesi
         description: Bir dil seçin, ardından o dili okuyacak sesi belirleyin. Sıfırlamak, Read Frog'un o dil için seçtiği sesi geri getirir.
@@ -1530,7 +1761,7 @@ options:
         description: Sesin kendi düzeyine göre ne kadar yüksek ya da alçak okuduğu, -100 ile 100 yüzde arasında.
       error: $1 ile $2 arasında bir tam sayı girin
   videoSubtitles:
-    title: Video Altyazıları
+    title: "Videolar"
     pageDescription: İzlerken altyazıları çevirin; sağlayıcı, stil ve istek ayarları ayrı tutulur.
     preference:
       title: Temel ayarlar
@@ -1578,6 +1809,7 @@ options:
         title: Çeviri konumu
         above: Üstte
         below: Altta
+      blurTranslation: Çeviriyi bulanıklaştır
       generalSettings: Genel
       mainSubtitle: Ana altyazı
       translationSubtitle: Çeviri altyazısı
@@ -1765,6 +1997,7 @@ options:
   whatsNew:
     title: Yenilikler
     postType:
+      guide: Rehber
       promotion: Kampanya
       update: Güncelleme
   rateUs:
@@ -1801,6 +2034,10 @@ noAPIKeyConfig:
     firstOnThe: ""
     optionsPage: seçenekler
     page: sayfasında
+configReference:
+  reselect: Yeniden seçin
+  reselectProvider: Seçenekler sayfasında yeniden bir sağlayıcı seçin.
+  actionNeedsFix: Düzeltilmeli
 languageDetection:
   llmFailed: LLM dil algılama başarısız oldu, temel algılamaya geri dönüldü
 translation:
@@ -1817,6 +2054,8 @@ pageDiagnosis:
   hint: "Paragraflarını sayfada işaretlemek için bir nedene tıklayın."
   close: "Kapat"
   unavailable: "Read Frog bu sayfada çalışamıyor"
+  refreshNeeded: "Read Frog'un bu sayfada çalışması için sayfayı yenileyin"
+  refresh: "Yenile"
   reasons:
     noProse: "Çevrilecek kelime yok"
     tooShort: "Çevrilemeyecek kadar kısa"
@@ -1840,6 +2079,10 @@ annotation:
   failed: "Anlam alınamadı"
   remove: "Notu kaldır"
 speak:
+  readAloudIn: Sesli okuma dili
+  auto: Otomatik
+  fallbackVoice: yedek ses
+  moreLanguages: Diğer diller…
   languageDetectionFallback: Yerel dil algılamaya geçildi
   languageDetectionSettingsHint: Ayarlardan kullanılabilir bir LLM veya yerel algılamayı seçin.
   fetchingAudio: Ses oluşturuluyor...
@@ -1942,6 +2185,15 @@ action:
   unpinFromToolbar: Araç çubuğundan kaldır
   dragToReorder: Sıralamak için sürükleyin
   addCustomAction: Özel AI eylemi ekle
+noteEdit:
+  edit: Kaydetmeden önce düzenle
+  hintDone: Tamam
+  hintNewLine: Yeni satır
+  cancel: İptal
+sourceEdit:
+  edit: Metni düzenle
+  done: Tamam
+  cancel: İptal
 noteSuggestion:
   title: Kaydetmek isteyebilirsiniz
   description: Notebase'inize kaydetmek istediğiniz kelimeleri seçin ve dilediğiniz zaman tekrarlayın.
@@ -2066,6 +2318,29 @@ hostedAi:
     useMachineTranslation: "Makine çevirisini kullan"
     switched: "$1 artık $2 kullanıyor."
     switchFailed: "Makine çevirisine geçilemedi. Lütfen tekrar deneyin."
+    upgradeToPro: "Pro'ya geç"
+    sharedQuotaNote: "Tüm yerleşik AI özellikleri bu kotayı paylaşır ve kota 7 günde bir sıfırlanır. Rakamlar yalnızca bu özelliği kullandığınız varsayılarak hesaplanmıştır."
+    upgradeFirst:
+      videoSubtitles:
+        description: "Pro'ya geçin, bu altyazılar hemen çevrilmeye devam etsin."
+        benefit1: "Ayda yaklaşık 200 saat video altyazısı, ücretsiz planda yaklaşık 3 saat"
+        benefit2: "Ayda 300 dakika yapay zekâ altyazısı, altyazısı olmayan videolarda bile"
+        benefit3: "Sınırsız not ve kart tekrarı"
+      pageTranslation:
+        description: "Pro'ya geçin, bu sayfa hemen çevrilmeye devam etsin."
+        benefit1: "Ayda yaklaşık 3.000 web sayfası, ücretsiz planda yaklaşık 50"
+        benefit2: "Ayda yaklaşık 5.000 PDF sayfası, formüller ve tablolar yerinde kalır"
+        benefit3: "Sınırsız not ve kart tekrarı"
+      selectionTranslation:
+        description: "Pro'ya geçin, seçim çevirisi hemen devam etsin."
+        benefit1: "Ayda yaklaşık 60.000 seçim çevirisi, ücretsiz planda yaklaşık 1.000"
+        benefit2: "Baktığınız her kelimeyi kaydedin, sınırsızca tekrar edin"
+        benefit3: "Ayda yaklaşık 13.000 özel AI eylemi"
+      inputTranslation:
+        description: "Pro'ya geçin, giriş çevirisi hemen devam etsin."
+        benefit1: "Ayda yaklaşık 40.000 giriş çevirisi, ücretsiz planda yaklaşık 700"
+        benefit2: "Yeniden yazmak ve metni düzeltmek için ayda yaklaşık 13.000 özel AI eylemi"
+        benefit3: "Sınırsız not ve kart tekrarı"
 hotkey:
   control: Ctrl
   alt: Option
@@ -2099,8 +2374,8 @@ difficultWords:
   scan: Kelimeleri tara
   clear: Temizle
   clearCount: $1 zor kelimeyi temizle
-  scanTooltip: Bu sayfada muhtemelen bilmediğiniz kelimeleri vurgular
-  clearTooltip: Bu sayfadaki vurguları kaldırır
+  scanTooltip: Muhtemelen bilmediğiniz kelimeleri sürekli vurgular
+  clearTooltip: Vurguları kaldırır ve durur
   translationOnlyUnavailable: Sayfada orijinal metin bırakmayan "Yalnızca çeviri" modunda kullanılamaz
   unavailableHere: Read Frog bu sayfada açık değil
   unavailableHereHint: Sayfa Read Frog yüklenmeden veya güncellenmeden önce açıldıysa yenileyip tekrar deneyin.

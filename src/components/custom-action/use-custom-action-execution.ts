@@ -1,4 +1,5 @@
 import type { LanguageTag } from "@read-frog/definitions"
+import type { AISDKReasoning } from "@read-frog/providers"
 import type { JSONValue } from "ai"
 import type { RefObject } from "react"
 import type { SelectionToolbarInlineError } from "@/components/ui/selection-popover/inline-error"
@@ -8,7 +9,6 @@ import type {
   ThinkingSnapshot,
 } from "@/types/background-stream"
 import type { Config } from "@/types/config/config"
-import type { AISDKReasoning } from "@/types/config/provider"
 import type { SelectionToolbarCustomAction } from "@/types/config/selection-toolbar"
 import type { CachedWebPageContext } from "@/utils/host/translate/webpage-context"
 import type { BuiltInAiPromptDiagnostics } from "@/utils/hosted-ai/diagnostics"
@@ -18,8 +18,15 @@ export interface SelectionToolbarCustomActionRequestSlice {
   language: Config["language"]
   action: SelectionToolbarCustomAction | null
   provider: CustomActionProviderRef | null
+  /** Made or changed by a newer version on another device: it cannot run here until an update. */
+  needsUpdate?: boolean
 }
 import { LANGUAGE_ENGLISH_NAMES } from "@read-frog/definitions"
+import {
+  getProviderOptionsWithOverride,
+  getTopLevelReasoning,
+  resolveModelId,
+} from "@read-frog/providers"
 import { useEffect, useRef, useState } from "react"
 import {
   createSelectionToolbarPrecheckError,
@@ -27,6 +34,7 @@ import {
   isAbortError,
 } from "@/components/ui/selection-popover/inline-error"
 import { ANALYTICS_FEATURE } from "@/types/analytics"
+import { isCustomActionConsistent } from "@/types/config/selection-toolbar"
 import { createFeatureUsageContext, trackFeatureUsed } from "@/utils/analytics"
 import { classifyFailureReason } from "@/utils/analytics-failure-reason"
 import { classifyResolvedProvider } from "@/utils/analytics-provider"
@@ -46,9 +54,6 @@ import {
   replaceSelectionToolbarCustomActionPromptTokens,
 } from "@/utils/custom-action-prompt"
 import { getOrCreateWebPageContext } from "@/utils/host/translate/webpage-context"
-import { resolveModelId } from "@/utils/providers/model-id"
-import { getProviderOptionsWithOverride } from "@/utils/providers/options"
-import { getTopLevelReasoning } from "@/utils/providers/reasoning"
 
 export interface CustomActionExecutionContext {
   action: SelectionToolbarCustomAction
@@ -157,6 +162,22 @@ export function buildCustomActionExecutionPlan(
   if (!action) {
     return {
       error: createSelectionToolbarPrecheckError("customAction", "actionUnavailable"),
+      executionContext: null,
+    }
+  }
+
+  if (customActionRequest.needsUpdate) {
+    return {
+      error: createSelectionToolbarPrecheckError("customAction", "actionNeedsUpdate"),
+      executionContext: null,
+    }
+  }
+
+  // An action whose parts disagree (two output fields of one name, say) is
+  // kept as it is, but cannot run until it is fixed.
+  if (!isCustomActionConsistent(action)) {
+    return {
+      error: createSelectionToolbarPrecheckError("customAction", "actionInvalid"),
       executionContext: null,
     }
   }
