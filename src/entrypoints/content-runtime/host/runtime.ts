@@ -17,6 +17,7 @@ import { onMessage, sendMessage } from "@/utils/message"
 import { clearEffectiveSiteControlUrl } from "@/utils/site-control"
 import { areSamePageTranslationOrigin } from "@/utils/url"
 import { bindSidePanelSelectionForwarding } from "./bind-side-panel-selection"
+import { bindSidePanelShortcutKeys } from "./bind-side-panel-shortcuts"
 import { bindTranslationHubShortcutKey } from "./bind-translation-hub-shortcut"
 import { setupUrlChangeListener } from "./listen"
 import { closePageDiagnosisPanel, togglePageDiagnosisPanel } from "./page-diagnosis"
@@ -89,7 +90,13 @@ export async function bootstrapHostContent(
     ? await bindTranslationHubShortcutKey()
     : undefined
 
-  const cleanupSidePanelSelection = await bindSidePanelSelectionForwarding()
+  const cleanupSidePanelShortcuts = ACCOUNT_FEATURES_ENABLED
+    ? await bindSidePanelShortcutKeys()
+    : undefined
+
+  const cleanupSidePanelSelection = ACCOUNT_FEATURES_ENABLED
+    ? await bindSidePanelSelectionForwarding()
+    : undefined
 
   const detectAndReportPageLanguage = async (url: string) => {
     const generation = ++detectionGeneration
@@ -193,7 +200,8 @@ export async function bootstrapHostContent(
     cleanupTranslationShortcut()
     cleanupTranslationModeShortcut()
     cleanupTranslationHubShortcut?.()
-    cleanupSidePanelSelection()
+    cleanupSidePanelShortcuts?.()
+    cleanupSidePanelSelection?.()
     cleanupTranslationStateListener()
     cleanupFrameTranslationStateListener()
     cleanupDetectedLanguageRefreshListener()

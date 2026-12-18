@@ -1,12 +1,12 @@
 import type { ComponentType } from "react"
 import type { FloatingButtonToolId } from "@/types/config/floating-button"
-import type { BrowserShortcut } from "@/utils/side-panel-shortcuts"
 import { IconHighlight, IconLayoutSidebarRight } from "@tabler/icons-react"
 import { useAtomValue } from "jotai"
 import { TranslateIcon } from "@/components/icons/translate-icon"
 import { ANALYTICS_SURFACE } from "@/types/analytics"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { configAtom } from "@/utils/atoms/config"
+import { getSidePanelShortcuts } from "@/utils/constants/side-panel-shortcuts"
 import {
   difficultWordsTab,
   useDifficultWordsAccess,
@@ -15,7 +15,8 @@ import {
 import { getFloatingButtonTools } from "@/utils/floating-button-tools"
 import { i18n } from "@/utils/i18n"
 import { sendMessage } from "@/utils/message"
-import { getBrowserShortcutParts } from "@/utils/side-panel-shortcuts"
+import { formatHotkeyParts } from "@/utils/os"
+import { isShortcutEmpty } from "@/utils/shortcut"
 import { enablePageTranslationAtom } from "../../atoms"
 
 export interface FloatingButtonToolView {
@@ -36,12 +37,11 @@ export interface FloatingButtonToolView {
 /** The floating button's tools as they show on this page, top to bottom. */
 export function useFloatingButtonTools({
   toggleSidePanel,
-  sidePanelShortcut,
 }: {
   toggleSidePanel: () => void
-  sidePanelShortcut?: BrowserShortcut
 }): FloatingButtonToolView[] {
   const config = useAtomValue(configAtom)
+  const sidePanelShortcut = getSidePanelShortcuts(config.sidePanel).panel
   const translationState = useAtomValue(enablePageTranslationAtom)
   // Asked when the floating button mounts, not when it expands: the answer adds
   // a button above the frog, which must not move under the pointer.
@@ -57,7 +57,9 @@ export function useFloatingButtonTools({
           ...tool,
           name: i18n.t("options.floatingButton.toolkit.tools.sidePanel"),
           label: i18n.t("options.floatingButton.tooltips.toggleSidePanel"),
-          shortcutParts: getBrowserShortcutParts(sidePanelShortcut),
+          shortcutParts: isShortcutEmpty(sidePanelShortcut)
+            ? []
+            : formatHotkeyParts(sidePanelShortcut),
           Icon: IconLayoutSidebarRight,
           on: false,
           run: toggleSidePanel,

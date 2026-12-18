@@ -157,6 +157,12 @@ export class NetflixSubtitlesFetcher implements SubtitlesFetcher {
     })
   }
 
+  // Puts back the track the latest load in this tab switched away from, the subtitles
+  // feature's load included: the page keeps one such record a tab.
+  async restorePlayerCaptions(): Promise<void> {
+    await requestNetflixSubtitles("restore")
+  }
+
   cleanup(): void {
     this.subtitles = []
     this.sourceLanguage = ""

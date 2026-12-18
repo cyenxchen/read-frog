@@ -1,5 +1,6 @@
 import type { Config } from "@/types/config/config"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
+import { hasSidePanel } from "./side-panel"
 
 /** The value at `Path` in `T`, or `never` when the path leaves `T`. */
 type ValueAt<T, Path extends readonly string[]> = Path extends readonly [
@@ -45,8 +46,10 @@ export const FEATURES = {
   pageTranslation: switchAt("pageTranslation", "enabled"),
   "pageTranslation.hover": switchAt("pageTranslation", "node", "enabled"),
   videoSubtitles: switchAt("videoSubtitles", "enabled"),
+  fileTranslation: switchAt("fileTranslation", "enabled"),
   inputTranslation: switchAt("inputTranslation", "enabled"),
   customActions: switchAt("customActions", "enabled"),
+  sidePanel: switchAt("sidePanel", "enabled"),
   floatingButton: switchAt("floatingButton", "enabled"),
   selectionToolbar: switchAt("selectionToolbar", "enabled"),
   "selectionToolbar.annotation": switchAt("selectionToolbar", "annotation", "enabled"),
@@ -59,12 +62,17 @@ export const FEATURES = {
   "selectionToolbar.speak": switchAt("selectionToolbar", "features", "speak", "enabled"),
   contextMenu: switchAt("contextMenu", "enabled"),
   translationHub: switchAt("translationHub", "enabled"),
+  "translationHub.noteSuggestion": switchAt("translationHub", "noteSuggestion"),
+  difficultWords: switchAt("difficultWords", "enabled"),
   glossary: switchAt("glossary", "enabled"),
 } as const
 
 export type FeatureId = keyof typeof FEATURES
 
 const HIDDEN_FORK_FEATURES: ReadonlySet<FeatureId> = new Set([
+  "fileTranslation",
+  "difficultWords",
+  "sidePanel",
   "selectionToolbar.translate.noteSuggestion",
   "selectionToolbar.speak",
   "translationHub",
@@ -87,10 +95,20 @@ export function childrenOf(id: FeatureId): FeatureId[] {
 export const TOP_LEVEL_FEATURES = FEATURE_IDS.filter((id) => parentOf(id) === undefined)
 
 /**
+ * Whether this browser lists the feature's switch. On a phone or tablet, which has no side panel
+ * (`hasSidePanel`), a switch for one would do nothing but turn it off on the user's other
+ * browsers, as it syncs.
+ */
+export function hasFeatureSwitch(id: FeatureId): boolean {
+  return id !== "sidePanel" || hasSidePanel()
+}
+
+/**
  * The feature's own switch, whatever its parent says. A switch a config has not got yet (one
  * stored before the migration that adds it) counts as on.
  */
 export function isFeatureSwitchOn(config: Config, id: FeatureId): boolean {
+  if (!ACCOUNT_FEATURES_ENABLED && HIDDEN_FORK_FEATURES.has(id)) return false
   let value: unknown = config
   for (const key of FEATURES[id]) {
     value = (value as Record<string, unknown> | undefined)?.[key]

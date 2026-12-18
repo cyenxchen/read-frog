@@ -14,7 +14,7 @@ import { createStore, Provider } from "jotai"
 import { afterEach, expect, it, vi } from "vitest"
 import { SaveToNotebaseButton } from "@/components/custom-action/save-to-notebase-button"
 import { useHostedAiStatus } from "@/components/llm-providers/use-hosted-ai-status"
-import { useNoteSuggestion } from "@/entrypoints/content-runtime/selection/selection-toolbar/note-suggestion/use-note-suggestion"
+import { useNoteSuggestion } from "@/components/note-suggestion/use-note-suggestion"
 import { buildAiConfigHelperPrompt } from "@/entrypoints/options/pages/custom-actions/action-config-form/ai-config-helper-prompt"
 import {
   currentVideoIdAtom,
@@ -87,7 +87,10 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 it("note suggestion never starts an LLM request, even with its saved enabled flag", async () => {
-  const { result } = renderHook(() => useNoteSuggestion(), { wrapper })
+  const { result } = renderHook(
+    () => useNoteSuggestion("selectionToolbar.translate.noteSuggestion"),
+    { wrapper },
+  )
   const config = DEFAULT_PROVIDER_CONFIG.openai
   await act(async () =>
     result.current.maybeFire({
@@ -97,6 +100,7 @@ it("note suggestion never starts an LLM request, even with its saved enabled fla
       paragraphsText: "A word in context.",
       targetLangName: "English",
       webTitle: "Title",
+      page: { kind: "document" },
       provider: { kind: "local", id: config.id, name: config.name, config },
     }),
   )

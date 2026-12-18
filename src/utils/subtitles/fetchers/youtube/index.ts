@@ -20,6 +20,8 @@ import {
   POT_WAIT_INTERVAL_MS,
   SELECTED_TRACK_WAIT_INTERVAL_MS,
   STATE_WAIT_INTERVAL_MS,
+  TURN_OFF_SUBTITLES_REQUEST_TYPE,
+  TURN_OFF_SUBTITLES_RESPONSE_TYPE,
   WAIT_TIMEDTEXT_REQUEST_TYPE,
   WAIT_TIMEDTEXT_RESPONSE_TYPE,
 } from "@/utils/constants/subtitles"
@@ -81,6 +83,9 @@ export class YoutubeSubtitlesFetcher implements SubtitlesFetcher {
   private languagePreference: TrackLanguagePreference | null = null
   // Tracks picked by language that held no lines, by vssId; not picked by language again.
   private emptyLanguageTracks = new Set<string>()
+  // The video whose captions this fetcher turned on to be given them, until it turns them off, with
+  // what the player remembered of the reader's choice before.
+  private captionsTurnedOn: { videoId: string; stickyCaptions: unknown } | null = null
 
   async fetch(): Promise<SubtitlesFragment[]> {
     const videoId = getYoutubeVideoId()
@@ -147,6 +152,22 @@ export class YoutubeSubtitlesFetcher implements SubtitlesFetcher {
     this.preSegmented = false
     this.emptyLanguageTracks.clear()
     this.lookupGeneration++
+    this.captionsTurnedOn = null
+  }
+
+  /**
+   * Turns the player's captions back off when loading turned them on: a player
+   * with its captions off often has no track picked, or no token to fetch one
+   * with, until they are on.
+   */
+  async restorePlayerCaptions(): Promise<void> {
+    const turnedOn = this.captionsTurnedOn
+    if (!turnedOn) return
+    this.captionsTurnedOn = null
+    await postMessageRequest(TURN_OFF_SUBTITLES_RESPONSE_TYPE, {
+      type: TURN_OFF_SUBTITLES_REQUEST_TYPE,
+      ...turnedOn,
+    })
   }
 
   async hasAvailableSubtitles(): Promise<boolean> {
@@ -398,10 +419,14 @@ export class YoutubeSubtitlesFetcher implements SubtitlesFetcher {
   }
 
   private async ensureSubtitlesEnabled(videoId: string): Promise<void> {
-    await postMessageRequest(ENSURE_SUBTITLES_RESPONSE_TYPE, {
+    const response = await postMessageRequest(ENSURE_SUBTITLES_RESPONSE_TYPE, {
       type: ENSURE_SUBTITLES_REQUEST_TYPE,
       videoId,
     })
+    // A page script from before an update does not say; then they stay on, as they always did.
+    if (response?.turnedOn === true) {
+      this.captionsTurnedOn ??= { videoId, stickyCaptions: response.stickyCaptions }
+    }
   }
 
   /**

@@ -21,6 +21,8 @@ import { dispatchBackgroundStreamPort } from "./background-stream"
 import { initializeActionIcons, registerActionIconListeners } from "./browser-action-icon"
 import { claimBuiltInAiAutoPrompt } from "./built-in-ai-auto-prompt"
 import { dispatchChatPort, setupChatMessageHandlers } from "./chat"
+import { refreshChatBadge } from "./chat/badge"
+import { startChatFollowUp } from "./chat/follow-up"
 import { ensureInitializedConfig, isFreshInstalledConfig } from "./config"
 import { setUpConfigBackup } from "./config-backup"
 import { setupConfigSync, syncConfigAfterUpdate } from "./config-sync"
@@ -34,10 +36,14 @@ import {
 import { setupDiagnosticsHandlers } from "./diagnostics"
 import { setupDifficultWordsHandlers } from "./difficult-words"
 import { setupEdgeTTSMessageHandlers } from "./edge-tts"
-import { setupFeatureUsedEventHandlers } from "./feature-used-event"
+import {
+  captureSidePanelEventInBackground,
+  setupFeatureUsedEventHandlers,
+} from "./feature-used-event"
 import { setupGlossaryMessageHandlers } from "./glossary"
 import { setupHostedAiStatusHandler } from "./hosted-ai-status"
 import { setupIframeInjection } from "./iframe-injection"
+import { createInPagePanels, setupInPagePanelMessageHandler } from "./in-page-panel"
 import { setupLLMGenerateTextMessageHandlers } from "./llm-generate-text"
 import { initMockData } from "./mock-data"
 import { newUserGuide } from "./new-user-guide"
@@ -48,7 +54,6 @@ import { proxyFetch } from "./proxy-fetch"
 import { setupSelectionToolbarHiddenUntilReload } from "./selection-toolbar-hidden"
 import { setupSidePanelMessageHandler, syncSidePanelEnabled } from "./side-panel"
 import { setUpSiteRulesUpdate } from "./site-rules-update"
-import { setupSubtitlePositionExperimentHandlers } from "./subtitle-position-experiment"
 import { setupSubtitlesTranslationHandlers } from "./subtitles-translation"
 import { translationMessage } from "./translation-signal"
 import { setupTTSPlaybackMessageHandlers } from "./tts-playback"
@@ -116,12 +121,36 @@ export default defineBackground({
     })
 
     if (ACCOUNT_FEATURES_ENABLED) {
+      const inPagePanels = createInPagePanels()
+      setupInPagePanelMessageHandler({
+        panels: inPagePanels,
+        registerMessageHandler: onMessage,
+        tabs: browser.tabs,
+      })
       setupSidePanelMessageHandler({
         extensionBrowser: browser,
         registerMessageHandler: onMessage,
+        inPage: inPagePanels,
         // Only an open panel answers; with none open the send fails and is dropped.
         notifyToolRequested: () => {
           void sendMessage("sidePanelToolRequested", undefined).catch(() => {})
+        },
+        startFollowUp: startChatFollowUp,
+        onFollowUpSent: ({ card }, shown) => {
+          void captureSidePanelEventInBackground({
+            event: "chat_follow_up_sent",
+            properties: {
+              card: card.source.kind,
+              ...(card.source.kind === "action" && { action_id: card.source.actionId }),
+              shown,
+            },
+          })
+        },
+        onHighlightsChatOpened: (count, shown) => {
+          void captureSidePanelEventInBackground({
+            event: "chat_highlights_opened",
+            properties: { count, shown },
+          })
         },
       })
     }
@@ -191,9 +220,9 @@ export default defineBackground({
     setupConfigSync(() => backgroundReady)
 
     proxyFetch()
-    setupHostedAiStatusHandler()
+    if (ACCOUNT_FEATURES_ENABLED) setupHostedAiStatusHandler()
     setupGlossaryMessageHandlers()
-    setupNotebasePendingSaveProcessor(() => backgroundReady)
+    if (ACCOUNT_FEATURES_ENABLED) setupNotebasePendingSaveProcessor(() => backgroundReady)
     setupLLMGenerateTextMessageHandlers()
     if (!import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED) {
       setupDifficultWordsHandlers()
@@ -209,7 +238,6 @@ export default defineBackground({
     // Setup on-demand iframe injection after page translation is enabled.
     setupIframeInjection()
     setupSelectionToolbarHiddenUntilReload()
-    if (ACCOUNT_FEATURES_ENABLED) setupSubtitlePositionExperimentHandlers()
 
     // i18n bootstrap for the non-React background context. Runs after the synchronous
     // listener registration above (MV3 requires listeners before the first await). The
@@ -239,6 +267,8 @@ export default defineBackground({
               enabled: nextSidePanelEnabled,
             }),
           )
+          // Chat's count of what waits shows only while the panel can be opened.
+          void refreshChatBadge()
         }
         if (newConfig.uiLanguage === currentUiLanguage) return
         currentUiLanguage = newConfig.uiLanguage

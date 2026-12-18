@@ -34,14 +34,13 @@ const TranslationPage = lazy(() =>
 const VideoSubtitlesPage = lazy(() =>
   import("./pages/video-subtitles").then((module) => ({ default: module.VideoSubtitlesPage })),
 )
-const PdfPage =
-  !import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED
-    ? lazy(() => import("./pages/pdf").then((module) => ({ default: module.PdfPage })))
-    : () => <Navigate to="/" replace />
-const EbooksPage =
-  !import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED
-    ? lazy(() => import("./pages/ebooks").then((module) => ({ default: module.EbooksPage })))
-    : () => <Navigate to="/" replace />
+const FileTranslationPage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() =>
+      import("./pages/file-translation").then((module) => ({
+        default: module.FileTranslationPage,
+      })),
+    )
+  : () => <Navigate to="/" replace />
 const FloatingButtonPage = lazy(() =>
   import("./pages/floating-button").then((module) => ({ default: module.FloatingButtonPage })),
 )
@@ -74,6 +73,9 @@ const NotebasePage = ACCOUNT_FEATURES_ENABLED
 const McpPage = ACCOUNT_FEATURES_ENABLED
   ? lazy(() => import("./pages/mcp").then((module) => ({ default: module.McpPage })))
   : () => <Navigate to="/" replace />
+const ChatPage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() => import("./pages/chat").then((module) => ({ default: module.ChatPage })))
+  : () => <Navigate to="/" replace />
 const GlossaryPage = lazy(() =>
   import("./pages/advanced/glossary").then((module) => ({ default: module.GlossaryPage })),
 )
@@ -105,6 +107,11 @@ function AdvancedRedirect() {
 function ShortcutsRedirect() {
   const { search } = useLocation()
   return <Navigate to={{ pathname: "/preference/shortcuts", search }} replace />
+}
+/** PDFs and Ebooks share the File Translation page now; an old link to either lands there. */
+function FileTranslationRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: "/file-translation", search }} replace />
 }
 /** Sections that moved off Preferences, and the page each lives on now. */
 const MOVED_PREFERENCE_SECTIONS = new Map<string, RoutePath>([
@@ -212,9 +219,11 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/selection-toolbar": SelectionToolbarPage,
   "/context-menu": ContextMenuPage,
   "/input-translation": InputTranslationPage,
-  "/pdf": PdfPage,
-  "/ebooks": EbooksPage,
+  "/file-translation": FileTranslationPage,
+  "/pdf": FileTranslationRedirect,
+  "/ebooks": FileTranslationRedirect,
   "/tts": TextToSpeechPage,
+  "/chat": ChatPage,
   "/notebase": NotebasePage,
   "/mcp": McpPage,
   "/difficult-words": DifficultWordsPage,

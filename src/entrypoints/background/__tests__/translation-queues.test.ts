@@ -6,19 +6,35 @@ import { BATCH_SEPARATOR, NO_TRANSLATION_SENTINEL } from "@/utils/constants/prom
 import { SEPARATED_BATCH_FORMAT } from "@/utils/prompts/batch-format"
 import { isTranslationCancelledError } from "@/utils/request/cancellation"
 
-const onMessageMock = vi.fn<(...args: any[]) => any>()
-const ensureInitializedConfigMock = vi.fn<(...args: any[]) => any>()
-const executeTranslateMock = vi.fn<(...args: any[]) => any>()
-const generateArticleSummaryMock = vi.fn<(...args: any[]) => any>()
-const generateTextForProviderRefMock = vi.fn<(...args: any[]) => any>()
-const putBatchRequestRecordMock = vi.fn<(...args: any[]) => any>()
-const articleSummaryCacheGetMock = vi.fn<(...args: any[]) => any>()
-const articleSummaryCachePutMock = vi.fn<(...args: any[]) => any>()
-const translationCacheGetMock = vi.fn<(...args: any[]) => any>()
-const translationCachePutMock = vi.fn<(...args: any[]) => any>()
-const translationCacheDeleteMock = vi.fn<(...args: any[]) => any>()
-const runStreamTextInBackgroundMock = vi.fn<(...args: any[]) => any>()
-const getTranslatePromptMock = vi.fn<(...args: any[]) => any>()
+const {
+  onMessageMock,
+  ensureInitializedConfigMock,
+  executeTranslateMock,
+  generateArticleSummaryMock,
+  generateTextForProviderRefMock,
+  putBatchRequestRecordMock,
+  articleSummaryCacheGetMock,
+  articleSummaryCachePutMock,
+  translationCacheGetMock,
+  translationCachePutMock,
+  translationCacheDeleteMock,
+  runStreamTextInBackgroundMock,
+  getTranslatePromptMock,
+} = vi.hoisted(() => ({
+  onMessageMock: vi.fn<(...args: any[]) => any>(),
+  ensureInitializedConfigMock: vi.fn<(...args: any[]) => any>(),
+  executeTranslateMock: vi.fn<(...args: any[]) => any>(),
+  generateArticleSummaryMock: vi.fn<(...args: any[]) => any>(),
+  generateTextForProviderRefMock: vi.fn<(...args: any[]) => any>(),
+  putBatchRequestRecordMock: vi.fn<(...args: any[]) => any>(),
+  articleSummaryCacheGetMock: vi.fn<(...args: any[]) => any>(),
+  articleSummaryCachePutMock: vi.fn<(...args: any[]) => any>(),
+  translationCacheGetMock: vi.fn<(...args: any[]) => any>(),
+  translationCachePutMock: vi.fn<(...args: any[]) => any>(),
+  translationCacheDeleteMock: vi.fn<(...args: any[]) => any>(),
+  runStreamTextInBackgroundMock: vi.fn<(...args: any[]) => any>(),
+  getTranslatePromptMock: vi.fn<(...args: any[]) => any>(),
+}))
 
 vi.mock("@/utils/message", () => ({
   onMessage: onMessageMock,

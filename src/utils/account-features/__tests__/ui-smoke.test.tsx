@@ -380,7 +380,7 @@ it("command palette hides all account sections while keeping ordinary settings",
     "built-in-ai-usage",
     "selection-toolbar-note-suggestion",
     "subtitles-ai-quota",
-    "difficult-words-enable",
+    "difficult-words-levels",
   ]) {
     const item = SEARCH_ITEMS.find((entry) => entry.sectionId === sectionId)!
     expect(screen.queryByText(item.titleKey)).not.toBeInTheDocument()

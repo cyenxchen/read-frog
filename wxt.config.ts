@@ -10,11 +10,6 @@ import {
   LOCAL_PACKAGES_DEDUPE,
   resolveExtensionEnv,
 } from "./src/env/shared"
-import {
-  DEFAULT_SIDE_PANEL_COMMAND_KEYS,
-  getSidePanelSuggestedKeys,
-  SIDE_PANEL_COMMANDS,
-} from "./src/utils/constants/side-panel-commands"
 
 const WXT_API_KEY_PATTERN = /^WXT_.*API_KEY/
 // entrypoints/content-runtime, the ES module behind every page's content scripts
@@ -67,27 +62,16 @@ export default defineConfig({
       "contextMenus",
       // Safari has none of identity, offscreen or sidePanel, and its build has no
       // offscreen or side panel page, so its manifest doesn't ask for them.
-      ...(browser !== "safari" ? ["identity"] : []),
+      ...(mode === "test" && browser !== "safari" ? ["identity"] : []),
       "scripting",
       "webNavigation",
-      ...(browser !== "firefox" && browser !== "safari" ? ["offscreen", "sidePanel"] : []),
+      ...(mode === "test" && browser !== "firefox" && browser !== "safari"
+        ? ["offscreen", "sidePanel"]
+        : []),
     ],
     host_permissions: [
       "*://*/*", // Required for scripting.executeScript in any frame
     ],
-    ...(mode === "test" &&
-      browser !== "safari" && {
-        commands: {
-          [SIDE_PANEL_COMMANDS.panel]: {
-            suggested_key: getSidePanelSuggestedKeys(DEFAULT_SIDE_PANEL_COMMAND_KEYS.panel),
-            description: "__MSG_sidePanel_commands_panel__",
-          },
-          [SIDE_PANEL_COMMANDS.translate]: {
-            suggested_key: getSidePanelSuggestedKeys(DEFAULT_SIDE_PANEL_COMMAND_KEYS.translate),
-            description: "__MSG_sidePanel_commands_translate__",
-          },
-        },
-      }),
     // Allow images/SVGs referenced by content-script UI <img> tags to be loaded from
     // moz-extension:// URLs on regular pages. Firefox enforces this more strictly.
     web_accessible_resources: [
@@ -105,6 +89,16 @@ export default defineConfig({
         resources: [`${CONTENT_RUNTIME_NAME}.js`, `${CONTENT_RUNTIME_NAME}/*`],
         matches: ["*://*/*", "file:///*"],
       },
+      // The side panel's page as the page shows it, where the browser has no panel of its own
+      // to open (utils/in-page-panel.ts).
+      ...(mode === "test"
+        ? [
+            {
+              resources: ["in-page-panel.html"],
+              matches: ["*://*/*", "file:///*"],
+            },
+          ]
+        : []),
     ],
     // Firefox-specific settings for MV3
     ...(browser === "firefox" && {
@@ -137,7 +131,8 @@ export default defineConfig({
         if (
           entrypoint.name === "translation-hub" ||
           entrypoint.name === "offscreen" ||
-          entrypoint.name === "sidepanel"
+          entrypoint.name === "sidepanel" ||
+          entrypoint.name === "in-page-panel"
         ) {
           entrypoint.skipped = true
         }

@@ -39,6 +39,8 @@ export function isHiddenForkSearchItem({
       (Boolean(betaFeatureId) ||
         route === "/pdf" ||
         route === "/ebooks" ||
+        route === "/file-translation" ||
+        route === "/chat" ||
         route === "/notebase" ||
         route === "/mcp" ||
         route === "/tts" ||
