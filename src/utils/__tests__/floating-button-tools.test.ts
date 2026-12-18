@@ -11,13 +11,11 @@ import {
 vi.stubEnv("BROWSER", "chrome")
 
 function configWith({
-  toolkit = true,
   sidePanel = true,
   clickAction = "translate",
   order = ["sidePanel", "difficultWords", "translate"],
   unpinned = [],
 }: {
-  toolkit?: boolean
   sidePanel?: boolean
   clickAction?: "panel" | "translate"
   order?: string[]
@@ -25,7 +23,6 @@ function configWith({
 } = {}): Config {
   return {
     ...DEFAULT_CONFIG,
-    betaExperience: { ...DEFAULT_CONFIG.betaExperience, toolkit },
     sidePanel: { ...DEFAULT_CONFIG.sidePanel, enabled: sidePanel },
     floatingButton: { ...DEFAULT_CONFIG.floatingButton, clickAction, order, unpinned },
     difficultWords: { ...DEFAULT_CONFIG.difficultWords, enabled: true },
@@ -96,6 +93,20 @@ describe("getFloatingButtonTools", () => {
     }
   })
 
+  it("keeps account-only tools hidden and falls back to translation in the fork", async () => {
+    vi.resetModules()
+    vi.doMock("@/utils/account-features/flag", () => ({ ACCOUNT_FEATURES_ENABLED: false }))
+    try {
+      const fork = await import("@/utils/floating-button-tools")
+      const config = configWith({ clickAction: "panel" })
+      expect(fork.getFrogClickAction(config)).toBe("translate")
+      expect(fork.getFloatingButtonTools(config)).toEqual([])
+    } finally {
+      vi.doUnmock("@/utils/account-features/flag")
+      vi.resetModules()
+    }
+  })
+
   it("leaves out translate where the frog translates", () => {
     expect(ids(configWith({ clickAction: "translate" }))).toEqual(["sidePanel", "difficultWords"])
   })
@@ -104,20 +115,14 @@ describe("getFloatingButtonTools", () => {
     expect(ids(configWith({ clickAction: "panel" }))).toEqual(["difficultWords", "translate"])
   })
 
-  it("leaves out the side panel while simple mode has it off, where the frog translates", () => {
-    expect(ids(configWith({ sidePanel: false, clickAction: "panel" }))).toEqual(["difficultWords"])
+  it("leaves out translate while simple mode has page translation off", () => {
+    const config = configWith({ clickAction: "panel" })
+    config.pageTranslation = { ...config.pageTranslation, enabled: false }
+    expect(ids(config)).toEqual(["difficultWords"])
   })
 
-  it("keeps the buttons from before the Toolkit while its beta is off, whatever was set", () => {
-    const config = configWith({
-      toolkit: false,
-      order: ["translate", "difficultWords", "sidePanel"],
-      unpinned: ["difficultWords"],
-    })
-    expect(getFloatingButtonTools(config)).toEqual([
-      { id: "difficultWords", pinned: true },
-      { id: "translate", pinned: true },
-    ])
+  it("leaves out the side panel while simple mode has it off, where the frog translates", () => {
+    expect(ids(configWith({ sidePanel: false, clickAction: "panel" }))).toEqual(["difficultWords"])
   })
 
   it("follows the stored order and pins, skipping unknown ids and adding missing ones last", () => {

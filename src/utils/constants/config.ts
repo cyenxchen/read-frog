@@ -292,7 +292,6 @@ export const DEFAULT_CONFIG: Config = {
   },
   betaExperience: {
     cloudSync: false,
-    toolkit: false,
   },
   contextMenu: {
     enabled: true,
