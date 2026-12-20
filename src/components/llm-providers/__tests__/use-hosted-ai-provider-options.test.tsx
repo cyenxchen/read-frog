@@ -2,11 +2,15 @@
 import type { HostedAiStatusResult } from "@/components/llm-providers/use-hosted-ai-status"
 import type { HostedAiFeature, HostedAiStatus, HostedAiTierStatus } from "@/utils/hosted-ai/types"
 import type { ProviderSelectorOption } from "@/utils/providers/provider-display"
+import { findHostedAiModel, sanitizeHostedAiModels } from "@read-frog/providers"
 import { renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useHostedAiProviderOptions } from "@/components/llm-providers/use-hosted-ai-provider-options"
-import { LUNA_PROVIDER_ID, testHostedAiModels } from "@/utils/hosted-ai/__tests__/test-models"
-import { findHostedAiModel, sanitizeHostedAiModels } from "@/utils/hosted-ai/models"
+import {
+  DEPRECATED_STATUS_FIELDS,
+  LUNA_PROVIDER_ID,
+  testHostedAiModels,
+} from "@/utils/hosted-ai/__tests__/test-models"
 import { createBuiltInAiSelectorItem } from "@/utils/providers/provider-registry"
 
 const { hostedAiState } = vi.hoisted(() => {
@@ -20,13 +24,13 @@ vi.mock("@/components/llm-providers/use-hosted-ai-status", () => ({
   useHostedAiStatus: () => hostedAiState.value,
 }))
 
-const MODELS = sanitizeHostedAiModels(testHostedAiModels())
+const MODELS = sanitizeHostedAiModels(testHostedAiModels())!
 
 /** The menu option for a model in the test catalog. */
 function modelOption(modelId: string): ProviderSelectorOption {
   const model = findHostedAiModel(MODELS, modelId)
   if (!model) throw new Error(`Model "${modelId}" is not in the test catalog`)
-  return createBuiltInAiSelectorItem(model)
+  return createBuiltInAiSelectorItem(model, MODELS)
 }
 
 function tier(overrides: Partial<HostedAiTierStatus> = {}): HostedAiTierStatus {
@@ -66,8 +70,8 @@ function unfundedTiers(): { normal: HostedAiTierStatus; advance: HostedAiTierSta
 
 /** Every hosted feature at fully-available tiers; override per case. */
 function allFeatures(
-  overrides: Partial<HostedAiStatus["features"]> = {},
-): HostedAiStatus["features"] {
+  overrides: Partial<HostedAiStatus["featureStatus"]> = {},
+): HostedAiStatus["featureStatus"] {
   return {
     pageTranslation: { normal: tier(), advance: tier() },
     customAction: { normal: tier(), advance: tier() },
@@ -111,9 +115,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures({
+        featureStatus: allFeatures({
           customAction: {
             normal: tier(),
             advance: tier({
@@ -140,9 +145,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures({
+        featureStatus: allFeatures({
           pageTranslation: {
             normal: tier({
               accessAllowed: false,
@@ -175,9 +181,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures({
+        featureStatus: allFeatures({
           customAction: {
             normal: tier({ upgradeTo: "pro" }),
             advance: tier({ upgradeTo: "ultra" }),
@@ -194,17 +201,17 @@ describe("useHostedAiProviderOptions", () => {
 
   it("names no plan to buy for an option the account can already run", () => {
     // An Ultra account: the tier is Ultra-only as a product fact, but this
-    // account lacks nothing, so the server reports no plan to buy. The menu
-    // row still marks the advanced model with a plain Ultra badge; that comes
-    // from its tier (`getProviderPlanBadge`), not from `upgradeTo`.
+    // account lacks nothing, so the server reports no plan to buy, and the
+    // menu row shows no plan badge (`getProviderOptionBadge`).
     hostedAiState.value = {
       isSignedIn: true,
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures(),
+        featureStatus: allFeatures(),
       },
     }
 
@@ -224,9 +231,10 @@ describe("useHostedAiProviderOptions", () => {
       isError: false,
       status: {
         // A free plan funds customAction only — pageTranslation has no pool.
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures({ pageTranslation: unfundedTiers() }),
+        featureStatus: allFeatures({ pageTranslation: unfundedTiers() }),
       },
     }
 
@@ -241,9 +249,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [dailyCredit(["selectionTranslation"])],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [dailyCredit(["selectionTranslation"])],
         models: testHostedAiModels(),
-        features: allFeatures({
+        featureStatus: allFeatures({
           selectionTranslation: {
             normal: tier(),
             advance: tier({
@@ -269,9 +278,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures({ selectionTranslation: unfundedTiers() }),
+        featureStatus: allFeatures({ selectionTranslation: unfundedTiers() }),
       },
     }
 
@@ -288,9 +298,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [dailyCredit(["noteSuggestion"])],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [dailyCredit(["noteSuggestion"])],
         models: testHostedAiModels(),
-        features: allFeatures({
+        featureStatus: allFeatures({
           noteSuggestion: {
             normal: tier(),
             advance: tier({
@@ -317,9 +328,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures({ noteSuggestion: unfundedTiers() }),
+        featureStatus: allFeatures({ noteSuggestion: unfundedTiers() }),
       },
     }
 
@@ -334,9 +346,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit(100)],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit(100)],
         models: testHostedAiModels(),
-        features: allFeatures({
+        featureStatus: allFeatures({
           customAction: {
             normal: tier({ available: false, unavailableReason: "quota_exhausted" }),
             advance: tier({ available: false, unavailableReason: "service_unavailable" }),
@@ -381,9 +394,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [customActionDailyCredit()],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [customActionDailyCredit()],
         models: testHostedAiModels(),
-        features: allFeatures({
+        featureStatus: allFeatures({
           customAction: {
             normal: tier({ upgradeTo: null }),
             advance: tier({
@@ -396,7 +410,7 @@ describe("useHostedAiProviderOptions", () => {
         }),
       },
     }
-    const options = MODELS!.map(createBuiltInAiSelectorItem)
+    const options = MODELS.map((model) => createBuiltInAiSelectorItem(model, MODELS))
 
     const { result } = renderHook(() => useHostedAiProviderOptions("customAction", options))
 
@@ -416,9 +430,10 @@ describe("useHostedAiProviderOptions", () => {
       isPending: false,
       isError: false,
       status: {
-        pools: [],
+        ...DEPRECATED_STATUS_FIELDS,
+        creditPools: [],
         models: testHostedAiModels(),
-        features: allFeatures({ customAction: unfundedTiers() }),
+        featureStatus: allFeatures({ customAction: unfundedTiers() }),
       },
     }
     const unlisted: ProviderSelectorOption = {

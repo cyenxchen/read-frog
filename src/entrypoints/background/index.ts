@@ -11,7 +11,7 @@ import { initI18n, setUiLanguage } from "@/utils/i18n"
 import { ensureInstalledAtRecorded } from "@/utils/install-time"
 import { createLogger } from "@/utils/logging/logger"
 import { setupBackgroundLogging } from "@/utils/logging/setup-background"
-import { onMessage } from "@/utils/message"
+import { onMessage, sendMessage } from "@/utils/message"
 import { openOptionsPage } from "@/utils/navigation"
 import { SessionCacheGroupRegistry } from "@/utils/session-cache/session-cache-group-registry"
 import { isSidePanelEnabled } from "@/utils/side-panel"
@@ -20,8 +20,12 @@ import { runAiSegmentSubtitles } from "./ai-segmentation"
 import { dispatchBackgroundStreamPort } from "./background-stream"
 import { initializeActionIcons, registerActionIconListeners } from "./browser-action-icon"
 import { claimBuiltInAiAutoPrompt } from "./built-in-ai-auto-prompt"
+import { dispatchChatPort, setupChatMessageHandlers } from "./chat"
+import { refreshChatBadge } from "./chat/badge"
+import { startChatFollowUp } from "./chat/follow-up"
 import { ensureInitializedConfig, isFreshInstalledConfig } from "./config"
 import { setUpConfigBackup } from "./config-backup"
+import { setupConfigSync, syncConfigAfterUpdate } from "./config-sync"
 import { initializeContextMenu, registerContextMenuListeners } from "./context-menu"
 import {
   cleanupAllAiSegmentationCache,
@@ -32,10 +36,14 @@ import {
 import { setupDiagnosticsHandlers } from "./diagnostics"
 import { setupDifficultWordsHandlers } from "./difficult-words"
 import { setupEdgeTTSMessageHandlers } from "./edge-tts"
-import { setupFeatureUsedEventHandlers } from "./feature-used-event"
+import {
+  captureSidePanelEventInBackground,
+  setupFeatureUsedEventHandlers,
+} from "./feature-used-event"
 import { setupGlossaryMessageHandlers } from "./glossary"
 import { setupHostedAiStatusHandler } from "./hosted-ai-status"
 import { setupIframeInjection } from "./iframe-injection"
+import { createInPagePanels, setupInPagePanelMessageHandler } from "./in-page-panel"
 import { setupLLMGenerateTextMessageHandlers } from "./llm-generate-text"
 import { initMockData } from "./mock-data"
 import { newUserGuide } from "./new-user-guide"
@@ -93,6 +101,8 @@ export default defineBackground({
       if (details.reason === "update") {
         log.info("Extension updated, clearing blog cache")
         await SessionCacheGroupRegistry.removeCacheGroup("blog-fetch")
+        // A new version may read what an older one could not: one cloud sync.
+        syncConfigAfterUpdate()
       }
     })
 
@@ -110,10 +120,40 @@ export default defineBackground({
       await openOptionsPage(message.data)
     })
 
-    setupSidePanelMessageHandler({
-      extensionBrowser: browser,
-      registerMessageHandler: onMessage,
-    })
+    if (ACCOUNT_FEATURES_ENABLED) {
+      const inPagePanels = createInPagePanels()
+      setupInPagePanelMessageHandler({
+        panels: inPagePanels,
+        registerMessageHandler: onMessage,
+        tabs: browser.tabs,
+      })
+      setupSidePanelMessageHandler({
+        extensionBrowser: browser,
+        registerMessageHandler: onMessage,
+        inPage: inPagePanels,
+        // Only an open panel answers; with none open the send fails and is dropped.
+        notifyToolRequested: () => {
+          void sendMessage("sidePanelToolRequested", undefined).catch(() => {})
+        },
+        startFollowUp: startChatFollowUp,
+        onFollowUpSent: ({ card }, shown) => {
+          void captureSidePanelEventInBackground({
+            event: "chat_follow_up_sent",
+            properties: {
+              card: card.source.kind,
+              ...(card.source.kind === "action" && { action_id: card.source.actionId }),
+              shown,
+            },
+          })
+        },
+        onHighlightsChatOpened: (count, shown) => {
+          void captureSidePanelEventInBackground({
+            event: "chat_highlights_opened",
+            properties: { count, shown },
+          })
+        },
+      })
+    }
 
     onMessage("aiSegmentSubtitles", async (message) => {
       try {
@@ -125,8 +165,9 @@ export default defineBackground({
     })
 
     browser.runtime.onConnect.addListener((port) => {
-      dispatchBackgroundStreamPort(port)
+      if (!dispatchBackgroundStreamPort(port) && ACCOUNT_FEATURES_ENABLED) dispatchChatPort(port)
     })
+    if (ACCOUNT_FEATURES_ENABLED) setupChatMessageHandlers(() => backgroundReady)
 
     onMessage("clearAllTranslationRelatedCache", async () => {
       await cleanupAllTranslationCache()
@@ -175,11 +216,13 @@ export default defineBackground({
     // Register context menu listeners synchronously
     // This ensures listeners are registered before Chrome completes initialization
     registerContextMenuListeners(() => backgroundReady)
+    // Synchronously too; it syncs nothing before the config is initialized.
+    setupConfigSync(() => backgroundReady)
 
     proxyFetch()
-    setupHostedAiStatusHandler()
+    if (ACCOUNT_FEATURES_ENABLED) setupHostedAiStatusHandler()
     setupGlossaryMessageHandlers()
-    setupNotebasePendingSaveProcessor(() => backgroundReady)
+    if (ACCOUNT_FEATURES_ENABLED) setupNotebasePendingSaveProcessor(() => backgroundReady)
     setupLLMGenerateTextMessageHandlers()
     if (!import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED) {
       setupDifficultWordsHandlers()
@@ -224,6 +267,8 @@ export default defineBackground({
               enabled: nextSidePanelEnabled,
             }),
           )
+          // Chat's count of what waits shows only while the panel can be opened.
+          void refreshChatBadge()
         }
         if (newConfig.uiLanguage === currentUiLanguage) return
         currentUiLanguage = newConfig.uiLanguage

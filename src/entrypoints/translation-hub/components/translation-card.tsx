@@ -1,8 +1,8 @@
 import type { ErrorAction } from "@/utils/error-action"
 import { LANGUAGE_ENGLISH_NAMES } from "@read-frog/definitions"
+import { isLLMProviderConfig } from "@read-frog/providers"
 import {
   IconAlertCircle,
-  IconChevronDown,
   IconCopy,
   IconDots,
   IconLoader2,
@@ -15,10 +15,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import { use, useEffect, useEffectEvent, useRef } from "react"
 import { BuiltInAiRequestId } from "@/components/built-in-ai-request-id"
-import { ModelIcon } from "@/components/llm-providers/model-icon"
 import { useBuiltInAiModels } from "@/components/llm-providers/use-built-in-ai-models"
-import ProviderIcon from "@/components/provider-icon"
-import { useTheme } from "@/components/providers/theme-provider"
 import { Button } from "@/components/ui/base-ui/button"
 import {
   DropdownMenu,
@@ -27,39 +24,42 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/base-ui/dropdown-menu"
 import { anchoredToastManager } from "@/components/ui/base-ui/toast"
-import { selectTTSVoice, useTextToSpeech } from "@/hooks/use-text-to-speech"
+import { useTextToSpeech } from "@/hooks/use-text-to-speech"
 import { ANALYTICS_FEATURE } from "@/types/analytics"
-import { isLLMProviderConfig } from "@/types/config/provider"
 import { createFeatureUsageContext, trackFeatureAttempt } from "@/utils/analytics"
 import { classifyResolvedProvider } from "@/utils/analytics-provider"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
-import { PROVIDER_ITEMS } from "@/utils/constants/providers"
 import { streamBackgroundText } from "@/utils/content-script/background-stream-client"
 import { getRandomUUID } from "@/utils/crypto-polyfill"
-import { logInAction, upgradeAction } from "@/utils/error-action"
+import {
+  creditPackAction,
+  isCreditPackAction,
+  logInAction,
+  upgradeAction,
+} from "@/utils/error-action"
 import { resolveGlossaryTerms } from "@/utils/glossary/active-matcher"
 import { executeTranslate } from "@/utils/host/translate/execute-translate"
 import { prepareTranslationText } from "@/utils/host/translate/text-preparation"
 import { getTranslationDiagnostics } from "@/utils/hosted-ai/diagnostics"
-import { findHostedAiModel } from "@/utils/hosted-ai/models"
+import { TRANSLATION_HUB_REASONING_USE } from "@/utils/hosted-ai/reasoning"
 import { getBuiltInAiRefusalKind } from "@/utils/hosted-ai/refusal"
 import { getBuiltInAiRequestId } from "@/utils/hosted-ai/request-id"
 import { i18n } from "@/utils/i18n"
 import { getTranslatePromptFromConfig } from "@/utils/prompts/translate"
 import { resolveProviderRefForCapability } from "@/utils/providers/provider-registry"
-import { cn } from "@/utils/styles/utils"
 import {
   selectedProviderIdsAtom,
   translateRequestAtom,
   translationCardExpandedStateAtom,
 } from "../atoms"
 import { TranslationHubSurfaceContext } from "../surface"
+import { HubCard, HubCardHeader } from "./hub-card"
 
 /**
  * The button a card's error leads with when Built-in AI refused it: log in for a guest,
- * upgrade for a spent pool. The server leaves the upgrade off Ultra's refusal, which has
- * no plan above it, so the card does too. The card has room for the button, so it gets no
- * dialog.
+ * upgrade for a spent pool, or the AI credit pack on Ultra, which has no plan above it.
+ * The background picked between the last two, so the card keeps its pick and only names
+ * itself as the feature. The card has room for the button, so it gets no dialog.
  */
 export function getTranslationHubErrorAction(error: unknown): ErrorAction | undefined {
   switch (getBuiltInAiRefusalKind(error)) {
@@ -68,9 +68,16 @@ export function getTranslationHubErrorAction(error: unknown): ErrorAction | unde
     case "upgrade": {
       const serverAction =
         typeof error === "object" && error !== null && "action" in error ? error.action : undefined
-      return serverAction
-        ? upgradeAction("extension_quota_exhausted", ANALYTICS_FEATURE.TRANSLATION_HUB)
-        : undefined
+      if (!serverAction) {
+        return undefined
+      }
+      return isCreditPackAction(serverAction)
+        ? creditPackAction(
+            "aiCredit",
+            "extension_quota_exhausted",
+            ANALYTICS_FEATURE.TRANSLATION_HUB,
+          )
+        : upgradeAction("extension_quota_exhausted", ANALYTICS_FEATURE.TRANSLATION_HUB)
     }
     default:
       return undefined
@@ -88,7 +95,6 @@ export function TranslationCard({
   isExpanded,
   onExpandedChange,
 }: TranslationCardProps) {
-  const { theme } = useTheme()
   const request = useAtomValue(translateRequestAtom)
   const language = useAtomValue(configFieldsAtomMap.language)
   const glossary = useAtomValue(configFieldsAtomMap.glossary)
@@ -106,8 +112,6 @@ export function TranslationCard({
     providerId,
     builtInAiModels,
   )
-  const providerLogo =
-    provider?.kind === "local" ? PROVIDER_ITEMS[provider.config.provider].logo(theme) : undefined
 
   // Track request IDs to ignore stale responses from slow providers
   const requestIdRef = useRef(0)
@@ -158,7 +162,7 @@ export function TranslationCard({
 
           let result: string
           if (provider.kind === "system") {
-            const { systemPrompt, prompt, diagnostics } = await promptResolver(
+            const { systemPromptBlocks, prompt, diagnostics } = await promptResolver(
               LANGUAGE_ENGLISH_NAMES[req.targetLanguage],
               preparedText,
             )
@@ -168,7 +172,8 @@ export function TranslationCard({
                 providerId: provider.id,
                 requestId: getRandomUUID(),
                 hostedFeature: "pageTranslation",
-                instructions: systemPrompt,
+                builtInAiReasoningUse: TRANSLATION_HUB_REASONING_USE,
+                instructions: systemPromptBlocks,
                 prompt,
                 builtInAiDiagnostics: getTranslationDiagnostics("pageTranslation", diagnostics, 1),
               },
@@ -265,66 +270,37 @@ export function TranslationCard({
       void play(
         mutation.data,
         ttsConfig,
-        targetLanguage ? { forcedVoice: selectTTSVoice(ttsConfig, targetLanguage) } : undefined,
+        targetLanguage ? { language: { language: targetLanguage, source: "context" } } : undefined,
       ).catch(() => {})
     }
   }
 
   const canRetry = !mutation.isPending && Boolean(request?.inputText.trim())
+  // Copy sits in the header, so a long result can be copied from anywhere in it: the
+  // header stays in view while its card scrolls. It shows once there is a result, folded or
+  // not.
+  const canCopy = !mutation.isPending && !mutation.isError && Boolean(mutation.data)
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      {/* The header is the card's label: a tinted strip that names the provider and folds
-          the card. Retry and remove sit in its menu, so a narrow card has room for a long
-          name. */}
-      <div
-        className={cn(
-          "flex h-9 items-center gap-1 bg-muted/60 pr-1 pl-2",
-          hasContent && isExpanded && "border-b",
-        )}
+    <HubCard>
+      <HubCardHeader
+        provider={provider}
+        hasContent={hasContent}
+        isExpanded={isExpanded}
+        onExpandedChange={onExpandedChange}
+        isPending={mutation.isPending}
       >
-        <button
-          type="button"
-          onClick={() => onExpandedChange(!isExpanded)}
-          disabled={!hasContent}
-          aria-expanded={hasContent ? isExpanded : undefined}
-          title={
-            hasContent
-              ? i18n.t(isExpanded ? "translationHub.collapseCard" : "translationHub.expandCard")
-              : undefined
-          }
-          className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
-        >
-          <IconChevronDown
-            aria-hidden
-            className={cn(
-              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
-              !isExpanded && "-rotate-90",
-              !hasContent && "invisible",
-            )}
-          />
-          {provider?.kind === "system" ? (
-            <ModelIcon
-              vendor={findHostedAiModel(builtInAiModels, provider.model)?.vendor}
-              name={provider.name}
-              theme={theme}
-              textClassName="truncate text-[13px] font-medium"
-            />
-          ) : providerLogo ? (
-            <ProviderIcon
-              logo={providerLogo}
-              name={provider.name}
-              size="sm"
-              textClassName="truncate text-[13px] font-medium"
-            />
-          ) : (
-            <div className="flex h-5 w-5 items-center justify-center rounded bg-muted text-xs text-muted-foreground">
-              ?
-            </div>
-          )}
-        </button>
-        {mutation.isPending && (
-          <IconLoader2 className="mr-1.5 size-3.5 shrink-0 animate-spin text-muted-foreground" />
+        {canCopy && (
+          <Button
+            ref={copyButtonRef}
+            variant="ghost-secondary"
+            size="icon-sm"
+            onClick={handleCopy}
+            title={i18n.t("translationHub.copyTranslation")}
+            aria-label={i18n.t("translationHub.copyTranslation")}
+          >
+            <IconCopy className="size-3.5" />
+          </Button>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -351,10 +327,13 @@ export function TranslationCard({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+      </HubCardHeader>
 
       {hasContent && isExpanded && (
-        <div className="px-3 pt-2.5 pb-3">
+        // When a card's end is near the top of the view, its header stays stuck over it. The
+        // scroll margin makes the browser scroll a focused button out from under the header
+        // (36px) instead of leaving it there.
+        <div className="px-3 pt-2.5 pb-3 [&_button]:scroll-mt-10">
           {mutation.isError ? (
             <div>
               <div className="mb-1 flex items-center gap-1.5 text-destructive">
@@ -388,19 +367,9 @@ export function TranslationCard({
               >
                 {mutation.data}
               </p>
-              {/* Actions on the text sit under it, as in the selection popover. */}
+              {/* Read aloud sits under the text, as in the selection popover. */}
               {!mutation.isPending && (
-                <div className="mt-1 -mb-1.5 -ml-1.5 flex items-center gap-0.5">
-                  <Button
-                    ref={copyButtonRef}
-                    variant="ghost-secondary"
-                    size="icon-sm"
-                    onClick={handleCopy}
-                    title={i18n.t("translationHub.copyTranslation")}
-                    aria-label={i18n.t("translationHub.copyTranslation")}
-                  >
-                    <IconCopy className="size-3.5" />
-                  </Button>
+                <div className="mt-1 -mb-1.5 -ml-1.5 flex items-center">
                   <Button
                     variant="ghost-secondary"
                     size="icon-sm"
@@ -422,6 +391,6 @@ export function TranslationCard({
           )}
         </div>
       )}
-    </div>
+    </HubCard>
   )
 }

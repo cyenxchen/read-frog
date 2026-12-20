@@ -1,4 +1,4 @@
-import type { ProviderConfig } from "@/types/config/provider"
+import type { ProviderConfig } from "@read-frog/providers"
 import type { MatchedTerm } from "@/utils/glossary/types"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
@@ -6,19 +6,35 @@ import { BATCH_SEPARATOR, NO_TRANSLATION_SENTINEL } from "@/utils/constants/prom
 import { SEPARATED_BATCH_FORMAT } from "@/utils/prompts/batch-format"
 import { isTranslationCancelledError } from "@/utils/request/cancellation"
 
-const onMessageMock = vi.fn<(...args: any[]) => any>()
-const ensureInitializedConfigMock = vi.fn<(...args: any[]) => any>()
-const executeTranslateMock = vi.fn<(...args: any[]) => any>()
-const generateArticleSummaryMock = vi.fn<(...args: any[]) => any>()
-const generateTextForProviderRefMock = vi.fn<(...args: any[]) => any>()
-const putBatchRequestRecordMock = vi.fn<(...args: any[]) => any>()
-const articleSummaryCacheGetMock = vi.fn<(...args: any[]) => any>()
-const articleSummaryCachePutMock = vi.fn<(...args: any[]) => any>()
-const translationCacheGetMock = vi.fn<(...args: any[]) => any>()
-const translationCachePutMock = vi.fn<(...args: any[]) => any>()
-const translationCacheDeleteMock = vi.fn<(...args: any[]) => any>()
-const runStreamTextInBackgroundMock = vi.fn<(...args: any[]) => any>()
-const getTranslatePromptMock = vi.fn<(...args: any[]) => any>()
+const {
+  onMessageMock,
+  ensureInitializedConfigMock,
+  executeTranslateMock,
+  generateArticleSummaryMock,
+  generateTextForProviderRefMock,
+  putBatchRequestRecordMock,
+  articleSummaryCacheGetMock,
+  articleSummaryCachePutMock,
+  translationCacheGetMock,
+  translationCachePutMock,
+  translationCacheDeleteMock,
+  runStreamTextInBackgroundMock,
+  getTranslatePromptMock,
+} = vi.hoisted(() => ({
+  onMessageMock: vi.fn<(...args: any[]) => any>(),
+  ensureInitializedConfigMock: vi.fn<(...args: any[]) => any>(),
+  executeTranslateMock: vi.fn<(...args: any[]) => any>(),
+  generateArticleSummaryMock: vi.fn<(...args: any[]) => any>(),
+  generateTextForProviderRefMock: vi.fn<(...args: any[]) => any>(),
+  putBatchRequestRecordMock: vi.fn<(...args: any[]) => any>(),
+  articleSummaryCacheGetMock: vi.fn<(...args: any[]) => any>(),
+  articleSummaryCachePutMock: vi.fn<(...args: any[]) => any>(),
+  translationCacheGetMock: vi.fn<(...args: any[]) => any>(),
+  translationCachePutMock: vi.fn<(...args: any[]) => any>(),
+  translationCacheDeleteMock: vi.fn<(...args: any[]) => any>(),
+  runStreamTextInBackgroundMock: vi.fn<(...args: any[]) => any>(),
+  getTranslatePromptMock: vi.fn<(...args: any[]) => any>(),
+}))
 
 vi.mock("@/utils/message", () => ({
   onMessage: onMessageMock,
@@ -169,6 +185,7 @@ describe("translation queue helpers", () => {
       thinking: { status: "complete", text: "" },
     })
     getTranslatePromptMock.mockResolvedValue({
+      systemPromptBlocks: ["Translate accurately"],
       systemPrompt: "Translate accurately",
       prompt: "Source text",
     })
@@ -301,13 +318,105 @@ describe("translation queue helpers", () => {
       providerId: "read-frog-ai:gpt-6-luna",
       // The level the ref resolved with its cache identity, so the entry holds what it asked for.
       builtInAiReasoning: null,
-      instructions: "Translate accurately",
+      instructions: ["Translate accurately"],
       prompt: "Source text",
       requestId: expect.stringMatching(/^[0-9a-f-]{36}$/i),
     })
     expect(secondPayload.requestId).toBe(firstPayload.requestId)
     expect(putBatchRequestRecordMock).not.toHaveBeenCalled()
   }, 5_000)
+
+  // REA-99, through the real queue and the real hosted error mapping: the
+  // server refuses a request id it has seen before with a 409 CONFLICT.
+  describe("a Built-in AI request id the server has seen before", () => {
+    const hostedRequest = (hash: string) => ({
+      data: {
+        text: "hello",
+        langConfig: DEFAULT_CONFIG.language,
+        providerRef: {
+          kind: "system",
+          providerId: "read-frog-ai:gpt-6-luna",
+          model: "gpt-6-luna",
+          modelTier: "normal",
+          modelRevision: "normal-r1",
+          reasoning: null,
+        },
+        scheduleAt: Date.now(),
+        hash,
+        hostedFeature: "pageTranslation",
+      },
+    })
+
+    async function conflict(data?: Record<string, unknown>) {
+      const { normalizeHostedAiError } =
+        await vi.importActual<typeof import("../background-stream")>("../background-stream")
+      return normalizeHostedAiError(
+        Object.assign(new Error("Hosted AI request ID has already been used."), {
+          code: "CONFLICT",
+          status: 409,
+          data,
+        }),
+      )
+    }
+
+    it("sends it once and fails when the server gives no reason", async () => {
+      vi.useFakeTimers()
+      const { captureLogs } = await import("@/utils/logging/testing")
+      const logs = captureLogs()
+      const refused = await conflict()
+      runStreamTextInBackgroundMock.mockRejectedValue(refused)
+
+      const { setupPageTranslationHandlers } = await import("../page-translation")
+      setupPageTranslationHandlers()
+      const handler = getRegisteredMessageHandler("enqueueTranslateRequest")
+      const caught = await fastForward(handler(hostedRequest("hosted-409-hash"))).catch(
+        (error: unknown) => error,
+      )
+
+      expect(caught).toBe(refused)
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledOnce()
+      expect(logs.filter(({ message }) => message === "Built-in AI request sent again")).toEqual([])
+    }, 5_000)
+
+    it("waits while the server is still answering, asks again under the same id, and logs why", async () => {
+      vi.useFakeTimers()
+      vi.spyOn(Math, "random").mockReturnValue(0) // the server's wait, without jitter
+      const { captureLogs, logRecord } = await import("@/utils/logging/testing")
+      const logs = captureLogs()
+      runStreamTextInBackgroundMock
+        .mockRejectedValueOnce(await conflict({ reason: "in_flight", retryAfterMs: 4_000 }))
+        .mockResolvedValueOnce({
+          output: "hosted translation",
+          thinking: { status: "complete", text: "" },
+        })
+
+      const { setupPageTranslationHandlers } = await import("../page-translation")
+      setupPageTranslationHandlers()
+      const handler = getRegisteredMessageHandler("enqueueTranslateRequest")
+      const pending = handler(hostedRequest("hosted-in-flight-hash"))
+
+      // Not on the 1 s backoff: only once the server's 4 s are up.
+      await vi.advanceTimersByTimeAsync(3_900)
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledOnce()
+      await expect(fastForward(pending)).resolves.toBe("hosted translation")
+
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(2)
+      const [first, second] = runStreamTextInBackgroundMock.mock.calls.map(
+        ([payload]) => payload as { requestId: string },
+      )
+      expect(second!.requestId).toBe(first!.requestId)
+      expect(logs).toContainEqual(
+        logRecord("warn", "Built-in AI request sent again", {
+          queue: "webpage",
+          requestId: first!.requestId,
+          statusCode: 409,
+          kind: "in-flight",
+          errorCode: "CONFLICT",
+          delayMs: 4_000,
+        }),
+      )
+    }, 10_000)
+  })
 
   it("names the Built-in AI call a request timed out on, as its attempts sent it", async () => {
     vi.useFakeTimers()
@@ -1376,6 +1485,7 @@ describe("translation queue helpers", () => {
         selectionContext: false,
       }
       getTranslatePromptMock.mockImplementation(async (_targetLangName: string, text: string) => ({
+        systemPromptBlocks: ["Translate accurately"],
         systemPrompt: "Translate accurately",
         prompt: text,
         diagnostics: promptDiagnostics,
@@ -1601,6 +1711,7 @@ describe("translation queue helpers", () => {
     // Answer every segment, so a merged batch would succeed as one request
     // rather than fail and fall back to one request per item.
     getTranslatePromptMock.mockImplementation(async (_targetLangName: string, text: string) => ({
+      systemPromptBlocks: ["Translate accurately"],
       systemPrompt: "Translate accurately",
       prompt: text,
     }))
@@ -1863,6 +1974,7 @@ describe("translation queue helpers", () => {
     // Never reached on the local-provider path (executeTranslate is mocked);
     // present only to satisfy executeBatchTranslation's signature.
     const promptResolver = async () => ({
+      systemPromptBlocks: ["Translate accurately"],
       systemPrompt: "Translate accurately",
       prompt: "Source text",
       diagnostics: {
@@ -2109,6 +2221,124 @@ describe("translation queue helpers", () => {
       expect(optionsFor("beta").glossaryTerms).toEqual([queueTerm])
       expect(optionsFor("alpha").isBatch).toBeUndefined()
     })
+  })
+
+  describe("a Built-in AI batch cut short at the length limit", () => {
+    const hostedRef = {
+      kind: "system" as const,
+      providerId: "read-frog-ai:gpt-6-luna",
+      model: "gpt-6-luna",
+      modelTier: "normal",
+      modelRevision: "normal-r1",
+      reasoning: null,
+    }
+    // As the background stream throws it: fields on the error itself, which a
+    // module reloaded by resetModules still reads.
+    const lengthLimitError = () =>
+      Object.assign(new Error("The AI output reached the length limit."), {
+        code: "output_validation_failed",
+        kind: "output-length-limit",
+        isRetryable: false,
+      })
+
+    const batchedPaths = [
+      {
+        name: "page translation",
+        handler: async () => {
+          const { setupPageTranslationHandlers } = await import("../page-translation")
+          setupPageTranslationHandlers()
+          return getRegisteredMessageHandler("enqueueTranslateRequest")
+        },
+        extraData: { hostedFeature: "pageTranslation" },
+      },
+      {
+        name: "subtitles",
+        handler: async () => {
+          const { setupSubtitlesTranslationHandlers } = await import("../subtitles-translation")
+          setupSubtitlesTranslationHandlers()
+          return getRegisteredMessageHandler("enqueueSubtitlesTranslateRequest")
+        },
+        extraData: {},
+      },
+    ]
+
+    beforeEach(() => {
+      const queueConfig = {
+        requestQueueConfig: { rate: 10, capacity: 10, timeoutMs: 20_000 },
+        batchQueueConfig: { maxCharactersPerBatch: 1000, maxItemsPerBatch: 10 },
+      }
+      ensureInitializedConfigMock.mockResolvedValue({
+        ...DEFAULT_CONFIG,
+        pageTranslation: { ...DEFAULT_CONFIG.pageTranslation, ...queueConfig },
+        videoSubtitles: { ...DEFAULT_CONFIG.videoSubtitles, ...queueConfig },
+      })
+      // The sent prompt carries the text, so the mock can tell a batch from one item.
+      getTranslatePromptMock.mockImplementation(async (_targetLang: string, text: string) => ({
+        systemPrompt: "Translate accurately",
+        prompt: text,
+      }))
+    })
+
+    for (const path of batchedPaths) {
+      it(`${path.name}: translates each item on its own under a new request id`, async () => {
+        vi.useFakeTimers()
+        runStreamTextInBackgroundMock.mockImplementation(async ({ prompt }: { prompt: string }) => {
+          if (prompt.includes("alpha") && prompt.includes("beta")) throw lengthLimitError()
+          return { output: prompt.includes("alpha") ? "translated alpha" : "translated beta" }
+        })
+        const handler = await path.handler()
+
+        const results = await fastForward(
+          Promise.all(
+            ["alpha", "beta"].map((text) =>
+              handler({
+                data: {
+                  text,
+                  langConfig: DEFAULT_CONFIG.language,
+                  providerRef: hostedRef,
+                  scheduleAt: Date.now(),
+                  hash: `length-limit-${text}`,
+                  ...path.extraData,
+                },
+              }),
+            ),
+          ),
+        )
+
+        expect(results).toEqual(["translated alpha", "translated beta"])
+        const sent = runStreamTextInBackgroundMock.mock.calls.map(
+          ([payload]) => payload as { prompt: string; requestId: string },
+        )
+        // The batch once, never again under its id, then one request per item.
+        expect(sent).toHaveLength(3)
+        expect(sent[0]!.prompt).toContain("alpha")
+        expect(sent[0]!.prompt).toContain("beta")
+        expect(new Set(sent.map(({ requestId }) => requestId)).size).toBe(3)
+      }, 10_000)
+
+      it(`${path.name}: fails a lone item cut short after one request`, async () => {
+        vi.useFakeTimers()
+        runStreamTextInBackgroundMock.mockRejectedValue(lengthLimitError())
+        const handler = await path.handler()
+
+        const caught = await fastForward(
+          handler({
+            data: {
+              text: "alpha",
+              langConfig: DEFAULT_CONFIG.language,
+              providerRef: hostedRef,
+              scheduleAt: Date.now(),
+              hash: "length-limit-lone",
+              ...path.extraData,
+            },
+          }),
+        ).catch((error: unknown) => error)
+
+        expect(caught).toMatchObject({ message: "The AI output reached the length limit." })
+        expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(1)
+        expect(translationCachePutMock).not.toHaveBeenCalled()
+      }, 10_000)
+    }
   })
 
   // The merge above runs BELOW the batch key, so it can only ever see members

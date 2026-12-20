@@ -4,8 +4,20 @@ import { CONFIG_STORAGE_KEY, DEFAULT_DETECTED_CODE } from "@/utils/constants/con
 import { getDetectedCodeStateKey, getTranslationStateKey } from "@/utils/constants/storage-keys"
 import { captureLogs, logRecord } from "@/utils/logging/testing"
 
-const sendMessageMock = vi.fn<(...args: any[]) => any>()
-const onMessageMock = vi.fn<(...args: any[]) => any>()
+const {
+  onMessageMock,
+  sendMessageMock,
+  shouldEnableAutoTranslationMock,
+  injectHostContentIntoTabIframesMock,
+  injectHostContentIntoCurrentTabIframesAfterNodeTranslationMock,
+} = vi.hoisted(() => ({
+  onMessageMock: vi.fn<(...args: any[]) => any>(),
+  sendMessageMock: vi.fn<(...args: any[]) => any>(),
+  shouldEnableAutoTranslationMock: vi.fn<(...args: any[]) => any>(),
+  injectHostContentIntoTabIframesMock: vi.fn<(...args: any[]) => any>(),
+  injectHostContentIntoCurrentTabIframesAfterNodeTranslationMock: vi.fn<(...args: any[]) => any>(),
+}))
+
 const storageGetItemMock = vi.fn<(...args: any[]) => any>()
 const storageSetItemMock = vi.fn<(...args: any[]) => any>()
 const storageRemoveItemMock = vi.fn<(...args: any[]) => any>()
@@ -14,10 +26,6 @@ const tabsOnActivatedAddListenerMock = vi.fn<(...args: any[]) => any>()
 const tabsQueryMock = vi.fn<(...args: any[]) => any>()
 const tabsGetMock = vi.fn<(...args: any[]) => any>()
 const webNavigationOnCommittedAddListenerMock = vi.fn<(...args: any[]) => any>()
-const injectHostContentIntoTabIframesMock = vi.fn<(...args: any[]) => any>()
-const injectHostContentIntoCurrentTabIframesAfterNodeTranslationMock =
-  vi.fn<(...args: any[]) => any>()
-const shouldEnableAutoTranslationMock = vi.fn<(...args: any[]) => any>()
 
 const messageHandlers = new Map<string, (msg: any) => any>()
 
@@ -312,6 +320,27 @@ describe("translationMessage", () => {
     expect(sendMessageMock).toHaveBeenCalledWith("detectedPageLanguageChanged", {
       detectedCode: DEFAULT_DETECTED_CODE,
     })
+  })
+
+  it("remembers each page's language once for read aloud's suggestions", async () => {
+    await setupSubject()
+    const report = (detectedCodeOrUnd: string, url: string) =>
+      getHandler("reportDetectedPageLanguage")({
+        data: { detectedCodeOrUnd, url },
+        sender: { tab: { id: 77 }, frameId: 0 },
+      })
+    const recorded = () =>
+      storageSetItemMock.mock.calls
+        .filter(([key]) => key === "local:readAloudRecentPageLanguages")
+        .map(([, languages]) => languages)
+
+    await report("nl", "https://nl.example.test/a")
+    // Switching back to the tab detects its page again.
+    await report("nl", "https://nl.example.test/a")
+    await report("und", "https://nl.example.test/b")
+    await report("de", "https://de.example.test/")
+
+    await vi.waitFor(() => expect(recorded()).toEqual([["nl"], ["de"]]))
   })
 
   it("returns the sender tab detected language to content scripts", async () => {

@@ -23,6 +23,14 @@ const captureBuiltInAiPromptEventInBackground: CaptureBuiltInAiPromptEvent = ANA
     }
   : async () => {}
 
+type CaptureSidePanelEvent = typeof import("./analytics").captureSidePanelEventInBackground
+export const captureSidePanelEventInBackground: CaptureSidePanelEvent = ANALYTICS_ENABLED
+  ? async (...args) => {
+      const analytics = await import("./analytics")
+      await analytics.captureSidePanelEventInBackground(...args)
+    }
+  : async () => {}
+
 /**
  * Sole subscriber to the feature-used event, fanning it out to the two consumers that
  * care about it. Sole is not a preference: `@webext-core/messaging` throws if a message
@@ -52,5 +60,9 @@ export function setupFeatureUsedEventHandlers(): void {
 
   onMessage("trackBuiltInAiPromptEvent", async (message) => {
     await captureBuiltInAiPromptEventInBackground(message.data)
+  })
+
+  onMessage("trackSidePanelEvent", async (message) => {
+    await captureSidePanelEventInBackground(message.data)
   })
 }

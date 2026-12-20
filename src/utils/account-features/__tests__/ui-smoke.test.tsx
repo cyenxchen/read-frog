@@ -8,8 +8,9 @@ import { afterEach, expect, it, vi } from "vitest"
 import { browser } from "#imports"
 import SideApp from "@/entrypoints/content-runtime/side/app"
 import { AppSidebar } from "@/entrypoints/options/app-sidebar"
-import { FeaturesNav } from "@/entrypoints/options/app-sidebar/features-nav"
+import { ReadAndTranslateNav } from "@/entrypoints/options/app-sidebar/read-and-translate-nav"
 import { SettingsNav } from "@/entrypoints/options/app-sidebar/settings-nav"
+import { ToolsNav } from "@/entrypoints/options/app-sidebar/tools-nav"
 import { WhatsNewFooter } from "@/entrypoints/options/app-sidebar/whats-new-footer"
 import { commandPaletteOpenAtom } from "@/entrypoints/options/command-palette/atoms"
 import { SEARCH_ITEMS } from "@/entrypoints/options/command-palette/search-items"
@@ -140,8 +141,8 @@ vi.mock("@/entrypoints/popup/components/store-review-prompt", () => ({
 }))
 vi.mock("@/entrypoints/popup/components/translate-button", () => ({ default: () => null }))
 vi.mock("@/entrypoints/popup/components/translate-prompt-selector", () => ({ default: () => null }))
-vi.mock("@/entrypoints/popup/components/translation-hub-button", () => ({
-  TranslationHubButton: () => <button type="button">Translation Hub button</button>,
+vi.mock("@/entrypoints/popup/components/usage-ring", () => ({
+  UsageRing: () => <button type="button">Hosted quota ring</button>,
 }))
 vi.mock("@/entrypoints/popup/components/translation-mode-selector", () => ({ default: () => null }))
 vi.mock("@/entrypoints/content-runtime/side/main", () => ({ shadowWrapper: document.body }))
@@ -182,7 +183,7 @@ afterEach(() => {
   clients.splice(0).forEach((client) => client.clear())
 })
 
-it("popup, options sidebar, and side panel rail do not mount account menus", () => {
+it("does not mount the hosted quota ring or account menus", () => {
   mount(
     <>
       <Popup />
@@ -191,30 +192,35 @@ it("popup, options sidebar, and side panel rail do not mount account menus", () 
         tools={SIDE_PANEL_TOOLS}
         activeToolId="translate"
         onToolChange={() => {}}
-        onClose={null}
         side="right"
       />
     </>,
   )
   expect(screen.queryAllByText("Account menu")).toHaveLength(0)
+  expect(screen.queryByText("Hosted quota ring")).not.toBeInTheDocument()
   expect(screen.getByText("popup.options")).toBeInTheDocument()
 })
 it("sidebar hides the Product group, Roadmap and Help & Community", () => {
   mount(<AppSidebar />)
+  expect.soft(screen.queryByText("options.ebooks.title")).not.toBeInTheDocument()
+  expect.soft(screen.queryByText("options.sidebar.learn")).not.toBeInTheDocument()
+  expect.soft(screen.queryByText("options.notebase.title")).not.toBeInTheDocument()
+  expect.soft(screen.queryByText("options.mcp.title")).not.toBeInTheDocument()
   expect.soft(screen.queryByText("options.sidebar.product")).not.toBeInTheDocument()
   expect.soft(screen.queryByText("options.product.roadmap")).not.toBeInTheDocument()
   expect.soft(screen.queryByText("options.helpAndCommunity.title")).not.toBeInTheDocument()
-  expect(screen.getByText("options.sidebar.features")).toBeInTheDocument()
+  expect(screen.getByText("options.sidebar.readAndTranslate")).toBeInTheDocument()
 })
 it("command palette offers no Product, Roadmap or Help & Community destinations", () => {
   mount(<SettingsSearch />)
   for (const titleKey of [
     "options.sidebar.product",
+    "options.ebooks.library.title",
     "options.product.roadmap",
     "options.helpAndCommunity.title",
-    ...SEARCH_ITEMS.filter((item) => item.route === "/help-and-community").map(
-      (item) => item.titleKey,
-    ),
+    ...SEARCH_ITEMS.filter((item) =>
+      ["/help-and-community", "/notebase", "/mcp"].includes(item.route),
+    ).map((item) => item.titleKey),
   ]) {
     expect(screen.queryByText(titleKey)).not.toBeInTheDocument()
   }
@@ -263,7 +269,8 @@ it("hides retired fork features and server-backed pages from settings, sidebar a
           <SettingsNav />
           <BetaExperienceSection />
           <OtherSettingsPage />
-          <FeaturesNav />
+          <ReadAndTranslateNav />
+          <ToolsNav />
           <Popup />
           <ActionsSection />
           <ShortcutsPage />
@@ -372,7 +379,7 @@ it("command palette hides all account sections while keeping ordinary settings",
     "built-in-ai-usage",
     "selection-toolbar-note-suggestion",
     "subtitles-ai-quota",
-    "difficult-words-enable",
+    "difficult-words-levels",
   ]) {
     const item = SEARCH_ITEMS.find((entry) => entry.sectionId === sectionId)!
     expect(screen.queryByText(item.titleKey)).not.toBeInTheDocument()
@@ -386,7 +393,7 @@ it("hides the PDF options page, search entries and PDF viewer button", () => {
   try {
     mount(
       <>
-        <FeaturesNav />
+        <ReadAndTranslateNav />
         <SettingsSearch />
         <SideApp portalContainer={document.body} />
       </>,

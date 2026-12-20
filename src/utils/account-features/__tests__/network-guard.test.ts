@@ -52,6 +52,15 @@ describe("account clients with the fork flag off", () => {
     expect(proxyFetch).not.toHaveBeenCalled()
   })
 
+  it("blocks hosted Notebase and review-count requests before transport", async () => {
+    await expect(orpcClient.notebase.list({})).rejects.toThrow("Account features are disabled")
+    await expect(orpcClient.srs.scheduleStatusStats({ timezone: "UTC" })).rejects.toThrow(
+      "Account features are disabled",
+    )
+    expect(directFetch).not.toHaveBeenCalled()
+    expect(proxyFetch).not.toHaveBeenCalled()
+  })
+
   it("blocks background auth and oRPC transport in Safari too", async () => {
     vi.stubEnv("BROWSER", "safari")
     try {

@@ -1,9 +1,10 @@
+import type { ProviderConfig } from "@read-frog/providers"
 import type { Config } from "@/types/config/config"
-import type { ProviderConfig } from "@/types/config/provider"
 import type { FeatureTag } from "@/utils/features"
-import { isLLMProvider, isTranslateProvider } from "@/types/config/provider"
+import { isLLMProvider, isTranslateProvider } from "@read-frog/providers"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { isShown } from "@/utils/features"
+import { isSidePanelEnabled } from "@/utils/side-panel"
 import { mergeWithArrayOverwrite } from "../atoms/config"
 import { getProviderConfigById } from "../config/helpers"
 
@@ -14,11 +15,12 @@ const ALL_FEATURE_KEYS = [
   "selectionTranslation",
   "inputTranslation",
   "noteSuggestion",
+  "chat",
 ] as const
 
 export type FeatureKey = (typeof ALL_FEATURE_KEYS)[number] // fork:account-off
 export const FEATURE_KEYS: readonly FeatureKey[] = ALL_FEATURE_KEYS.filter(
-  (key) => ACCOUNT_FEATURES_ENABLED || key !== "noteSuggestion",
+  (key) => ACCOUNT_FEATURES_ENABLED || (key !== "noteSuggestion" && key !== "chat"),
 ) // fork:account-off
 
 export interface FeatureProviderDef {
@@ -31,6 +33,12 @@ export interface FeatureProviderDef {
    * word annotation and the context menu all translate with it.
    */
   feature?: FeatureTag
+  /**
+   * Whether the feature is there at all, where `feature` cannot say so: Chat is there only with
+   * a side panel, which a browser may lack and simple mode can turn off. One that is not has no
+   * provider picker anywhere.
+   */
+  isAvailable?: (config: Config) => boolean
 }
 
 export const FEATURE_PROVIDER_DEFS = {
@@ -63,11 +71,28 @@ export const FEATURE_PROVIDER_DEFS = {
     configPath: ["selectionToolbar", "noteSuggestion", "providerId"],
     feature: "selectionToolbar.translate.noteSuggestion",
   },
+  chat: {
+    isProvider: isLLMProvider,
+    getProviderId: (c: Config) => c.chat.providerId,
+    configPath: ["chat", "providerId"],
+    // Chat lives in the side panel, which a browser may lack and simple mode can turn off.
+    isAvailable: isSidePanelEnabled,
+  },
 } as const satisfies Record<FeatureKey, FeatureProviderDef>
+
+/**
+ * The features this browser and config have, their `feature` switched on or not: the ones a
+ * provider can be assigned to.
+ */
+export function getAvailableFeatureKeys(config: Config): FeatureKey[] {
+  return FEATURE_KEYS.filter(
+    (key) => (FEATURE_PROVIDER_DEFS[key] as FeatureProviderDef).isAvailable?.(config) ?? true,
+  )
+}
 
 /** The features whose provider pickers show: a feature that is off takes its picker with it. */
 export function getShownFeatureKeys(config: Config): FeatureKey[] {
-  return FEATURE_KEYS.filter((key) =>
+  return getAvailableFeatureKeys(config).filter((key) =>
     isShown(config, (FEATURE_PROVIDER_DEFS[key] as FeatureProviderDef).feature),
   )
 }
@@ -79,6 +104,7 @@ export const FEATURE_KEY_I18N_MAP = {
   selectionTranslation: "selectionTranslation",
   inputTranslation: "inputTranslation",
   noteSuggestion: "noteSuggestion",
+  chat: "chat",
 } as const satisfies Record<FeatureKey, string>
 
 export type FeatureLabelI18nKey =

@@ -29,15 +29,21 @@ export function isHiddenForkSearchItem({
   route,
   betaFeatureId,
 }: {
-  sectionId: string
+  sectionId?: string
   route: string
   betaFeatureId?: string
 }) {
   return (
-    HIDDEN_ACCOUNT_SECTION_IDS.has(sectionId) ||
+    (sectionId !== undefined && HIDDEN_ACCOUNT_SECTION_IDS.has(sectionId)) ||
     (!ACCOUNT_FEATURES_ENABLED &&
       (Boolean(betaFeatureId) ||
         route === "/pdf" ||
+        route === "/ebooks" ||
+        route === "/file-translation" ||
+        route === "/help-and-community" ||
+        route === "/chat" ||
+        route === "/notebase" ||
+        route === "/mcp" ||
         route === "/tts" ||
         route === "/usage" ||
         route === "/difficult-words")) ||

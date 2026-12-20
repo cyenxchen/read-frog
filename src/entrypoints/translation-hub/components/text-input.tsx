@@ -1,23 +1,29 @@
 import { IconLoader2, IconPlayerStopFilled, IconVolume } from "@tabler/icons-react"
 import { useAtom, useAtomValue } from "jotai"
-import { use } from "react"
+import { use, useRef } from "react"
 import { Button } from "@/components/ui/base-ui/button"
 import { Textarea } from "@/components/ui/base-ui/textarea"
 import { useTextToSpeech } from "@/hooks/use-text-to-speech"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { i18n } from "@/utils/i18n"
+import { canWriteText } from "@/utils/read-aloud/language"
 import { cn } from "@/utils/styles/utils"
-import { inputTextAtom } from "../atoms"
+import { inputTextAtom, sourceLangCodeAtom } from "../atoms"
 import { TranslationHubSurfaceContext } from "../surface"
 import { useRequestTranslation } from "../use-request-translation"
+import { HubSelectionToolbar } from "./selection-toolbar"
 
 /** `textareaClassName` lets a host size and pad the box, as the side panel does. */
 export function TextInput({ textareaClassName }: { textareaClassName?: string } = {}) {
   const [value, setValue] = useAtom(inputTextAtom)
   const ttsConfig = useAtomValue(configFieldsAtomMap.tts)
+  const sourceLanguage = useAtomValue(sourceLangCodeAtom)
   const requestTranslation = useRequestTranslation()
   const surface = use(TranslationHubSurfaceContext)
-  const { play, stop, isFetching, isPlaying } = useTextToSpeech(surface)
+  const speech = useTextToSpeech(surface)
+  const { play, stop, isFetching, isPlaying } = speech
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const bottomBarRef = useRef<HTMLDivElement>(null)
 
   const speechAction = isFetching
     ? "speak.fetchingAudio"
@@ -29,7 +35,16 @@ export function TextInput({ textareaClassName }: { textareaClassName?: string } 
     if (isFetching || isPlaying) {
       stop()
     } else if (value.trim()) {
-      void play(value, ttsConfig).catch(() => {})
+      // The source language set here when its script can write the text: the
+      // setting, which a swap fills with the old target, need not match what
+      // is typed. Else detected in the text.
+      void play(
+        value,
+        ttsConfig,
+        sourceLanguage !== "auto" && canWriteText(sourceLanguage, value)
+          ? { language: { language: sourceLanguage, source: "context" } }
+          : undefined,
+      ).catch(() => {})
     }
   }
 
@@ -45,6 +60,7 @@ export function TextInput({ textareaClassName }: { textareaClassName?: string } 
   return (
     <div className="relative">
       <Textarea
+        ref={textareaRef}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -53,7 +69,14 @@ export function TextInput({ textareaClassName }: { textareaClassName?: string } 
         style={{ userSelect: "text" }}
       />
 
-      <div className="absolute right-3 bottom-3 flex items-center gap-1">
+      <HubSelectionToolbar
+        textareaRef={textareaRef}
+        value={value}
+        bottomBarRef={bottomBarRef}
+        speech={speech}
+      />
+
+      <div ref={bottomBarRef} className="absolute right-3 bottom-3 flex items-center gap-1">
         <Button
           variant="ghost"
           size="icon-sm"

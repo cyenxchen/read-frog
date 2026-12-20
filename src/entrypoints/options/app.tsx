@@ -34,10 +34,13 @@ const TranslationPage = lazy(() =>
 const VideoSubtitlesPage = lazy(() =>
   import("./pages/video-subtitles").then((module) => ({ default: module.VideoSubtitlesPage })),
 )
-const PdfPage =
-  !import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED
-    ? lazy(() => import("./pages/pdf").then((module) => ({ default: module.PdfPage })))
-    : () => <Navigate to="/" replace />
+const FileTranslationPage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() =>
+      import("./pages/file-translation").then((module) => ({
+        default: module.FileTranslationPage,
+      })),
+    )
+  : () => <Navigate to="/" replace />
 const FloatingButtonPage = lazy(() =>
   import("./pages/floating-button").then((module) => ({ default: module.FloatingButtonPage })),
 )
@@ -64,6 +67,15 @@ const DifficultWordsPage =
         })),
       )
     : () => <Navigate to="/" replace />
+const NotebasePage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() => import("./pages/notebase").then((module) => ({ default: module.NotebasePage })))
+  : () => <Navigate to="/" replace />
+const McpPage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() => import("./pages/mcp").then((module) => ({ default: module.McpPage })))
+  : () => <Navigate to="/" replace />
+const ChatPage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() => import("./pages/chat").then((module) => ({ default: module.ChatPage })))
+  : () => <Navigate to="/" replace />
 const GlossaryPage = lazy(() =>
   import("./pages/advanced/glossary").then((module) => ({ default: module.GlossaryPage })),
 )
@@ -90,6 +102,16 @@ const OtherSettingsPage =
  */
 function AdvancedRedirect() {
   return <Navigate to="/advanced/glossary" replace />
+}
+/** Shortcuts is a page inside Preference now; an old link, to one of its rows too, lands there. */
+function ShortcutsRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: "/preference/shortcuts", search }} replace />
+}
+/** PDFs and Ebooks share the File Translation page now; an old link to either lands there. */
+function FileTranslationRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: "/file-translation", search }} replace />
 }
 /** Sections that moved off Preferences, and the page each lives on now. */
 const MOVED_PREFERENCE_SECTIONS = new Map<string, RoutePath>([
@@ -188,7 +210,7 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/": PreferenceRoute,
   "/usage": UsagePage,
   "/preference": PreferenceRoute,
-  "/shortcuts": ShortcutsPage,
+  "/shortcuts": ShortcutsRedirect,
   "/api-providers": ApiProvidersPage,
   "/custom-actions": CustomActionsPage,
   "/page-translation": TranslationPage,
@@ -197,8 +219,13 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/selection-toolbar": SelectionToolbarPage,
   "/context-menu": ContextMenuPage,
   "/input-translation": InputTranslationPage,
-  "/pdf": PdfPage,
+  "/file-translation": FileTranslationPage,
+  "/pdf": FileTranslationRedirect,
+  "/ebooks": FileTranslationRedirect,
   "/tts": TextToSpeechPage,
+  "/chat": ChatPage,
+  "/notebase": NotebasePage,
+  "/mcp": McpPage,
   "/difficult-words": DifficultWordsPage,
   "/advanced": AdvancedRedirect,
   "/help-and-community": HelpAndCommunityPage,
@@ -209,6 +236,7 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/advanced/other-settings": OtherSettingsPage,
   "/preference/config-backup": ConfigBackupPage,
   "/preference/extension-activation": ExtensionActivationPage,
+  "/preference/shortcuts": ShortcutsPage,
   "/page-translation/custom-css": CustomCssPage,
   "/page-translation/prompts": PersonalizedPromptsPage,
   "/page-translation/translation-control": TranslationControlPage,

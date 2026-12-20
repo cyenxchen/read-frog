@@ -1,6 +1,6 @@
+import type { APIProviderConfig } from "@read-frog/providers"
 // @vitest-environment jsdom
 import type { ReactNode } from "react"
-import type { APIProviderConfig } from "@/types/config/provider"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -204,6 +204,51 @@ describe("providerOptionsField", () => {
     expect(screen.getByLabelText("provider-options-editor")).toHaveAttribute(
       "placeholder",
       JSON.stringify({ reasoningEffort: "none" }, null, 2),
+    )
+  })
+
+  it("shows OpenRouter's low-effort recommendation for an OpenRouter Gemini model", () => {
+    render(
+      <ProviderOptionsFieldHarness
+        initialConfig={{
+          ...baseProviderConfig,
+          name: "OpenRouter",
+          provider: "openrouter",
+          baseURL: "https://openrouter.ai/api/v1",
+          model: {
+            model: "google/gemini-3.5-flash-lite",
+            isCustomModel: true,
+            customModel: "google/gemini-4-neon",
+          },
+        }}
+      />,
+    )
+
+    expect(screen.getByLabelText("provider-options-editor")).toHaveAttribute(
+      "placeholder",
+      JSON.stringify({ reasoningEffort: "low" }, null, 2),
+    )
+  })
+
+  it("prefers the provider's own recommendation over the shared one for the same model", () => {
+    render(
+      <ProviderOptionsFieldHarness
+        initialConfig={{
+          ...baseProviderConfig,
+          name: "Alibaba",
+          provider: "alibaba",
+          model: {
+            model: "deepseek-v4-pro",
+            isCustomModel: false,
+            customModel: null,
+          },
+        }}
+      />,
+    )
+
+    expect(screen.getByLabelText("provider-options-editor")).toHaveAttribute(
+      "placeholder",
+      JSON.stringify({ enableThinking: false }, null, 2),
     )
   })
 

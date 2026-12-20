@@ -27,6 +27,7 @@ import {
   SELECTION_TOOLBAR_CUSTOM_ACTION_TOKENS,
 } from "@/utils/constants/custom-action"
 import { i18n, translateIn } from "@/utils/i18n"
+import { CUSTOM_ACTION_UNUSED_LAYOUT_FILTERS } from "@/utils/layout-host/host"
 import { langCodeOfLocale } from "@/utils/layout-host/labels"
 import { resolveActionLayout } from "@/utils/layout-host/resolve"
 
@@ -122,6 +123,11 @@ function fence(text: string, lang = "") {
 function quoteList(values: readonly string[]) {
   return values.map((value) => `\`${value}\``).join(", ")
 }
+
+// The assistant is told only the filters that do something in a custom action.
+const CUSTOM_ACTION_LAYOUT_FILTERS = LAYOUT_FILTER_NAMES.filter(
+  (name) => !CUSTOM_ACTION_UNUSED_LAYOUT_FILTERS.has(name),
+)
 
 const FORM = "options.selectionToolbar.customActions.form"
 const TEMPLATES = "options.selectionToolbar.customActions.templates"
@@ -243,7 +249,7 @@ export function buildAiConfigHelperPrompt({
   const fieldTypes = quoteList(selectionToolbarCustomActionOutputTypeSchema.options)
   const reservedNames = quoteList(LAYOUT_RESERVED_FIELD_NAMES)
   const speakInteraction = ACCOUNT_FEATURES_ENABLED
-    ? `- **Speak**: clicking an element with \`data-speak="text"\` reads the text aloud (an empty value reads the element's own text), once the answer is done. E.g. \`<button type="button" data-speak="{{ ["Word"] }}" aria-label="Speak">🔊</button>\`. When the text's language is known, add \`data-speak-lang\` with a BCP 47 code (\`es\`, \`en-US\`) so it is read in that language's voice; without it the language is detected, which often fails for a single word. \`data-speak-autoplay\` reads the element aloud on its own once the answer is done (only the first such element plays); add it only when the user asks for it.\n`
+    ? `- **Speak**: clicking an element with \`data-speak="text"\` reads the text aloud (an empty value reads the element's own text), once the answer is done. E.g. \`<button type="button" data-speak="{{ ["Word"] }}" aria-label="Speak">🔊</button>\`. Without \`data-speak-lang\`, text is read in the selected text's language, except text that only the target language's script can write, or text of 30 or more characters (200 when the selected text's language isn't known) detected as the target language, which is read in the target language. Add \`data-speak-lang\`, with a BCP 47 code (\`es\`, \`en-US\`), only for text that is always in one known language. \`data-speak-autoplay\` reads the element aloud on its own once the answer is done (several such elements play one after another, in order); add it only when the user asks for it.\n`
     : ""
   // A label as the user's editor shows it, with the English one beside it.
   const label = (key: UiLabelKey) =>
@@ -353,7 +359,7 @@ A layout is HTML with Liquid (the liquidjs flavor of Shopify's template language
 
 ### Liquid
 - Tags: ${quoteList(LAYOUT_ALLOWED_TAGS.filter((tag) => tag !== "#"))} and \`{% # comment %}\`. Nothing else: no \`include\`, \`render\`, \`capture\`, \`echo\` or \`cycle\`.
-- Filters: ${quoteList(LAYOUT_FILTER_NAMES)}.
+- Filters: ${quoteList(CUSTOM_ACTION_LAYOUT_FILTERS)}.
 - Every output is HTML-escaped (\`raw\` and \`escape\` change nothing), so a value can never inject markup. Always quote attributes that contain output: \`title="{{ … }}"\`.
 - Filters written in a \`for\` or \`when\` tag are ignored: assign the filtered value first, then loop over the local.
 - \`parse_json\`: JSON text → data (nil when it isn't JSON; text over ${LAYOUT_PARSE_JSON_MAX_LENGTH.toLocaleString("en")} characters gives nil). For a JSON array cut off mid-stream it returns the items completed so far, so a list grows item by item while the answer streams.

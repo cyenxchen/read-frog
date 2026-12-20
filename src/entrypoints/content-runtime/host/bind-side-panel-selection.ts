@@ -1,13 +1,14 @@
 import type { SelectionRangeSnapshot } from "../selection/utils"
-import { z } from "zod"
-import { storageAdapter } from "@/utils/atoms/storage-adapter"
+import {
+  FOLLOW_SELECTION_SETTING,
+  readMovedSetting,
+  watchMovedSetting,
+} from "@/utils/config/moved-settings"
 import { STARTED_FOR_SELECTION_WINDOW_KEY } from "@/utils/content-runtime/parts"
 import { getDeepActiveElement } from "@/utils/dom/active-element"
 import { sendMessage } from "@/utils/message"
-import { hasSidePanel, SIDE_PANEL_FOLLOW_SELECTION_STORAGE_KEY } from "@/utils/side-panel"
+import { hasSidePanel } from "@/utils/side-panel"
 import { isInReadFrogUi, readSelectionSnapshot, toLiveRange } from "../selection/utils"
-
-const followSelectionSchema = z.boolean()
 
 /**
  * The editor a node is in, such as a mail draft or a chat box, whose text is the user's own
@@ -141,9 +142,10 @@ export const SIDE_PANEL_SELECTION_MAX_LENGTH = 5000
 
 /**
  * While the side panel's Translate tool follows the page, sends each new text selection to
- * the panel once it settles after a mouse or key release. An open panel in this tab's window
- * translates it; with no panel open, nothing answers and the send is dropped. While the
- * switch is off, nothing listens.
+ * the panel once it settles after a mouse or key release. Chrome's open panel in this tab's
+ * window translates it, and so does the panel in this tab's page, which the background hands it
+ * to (background/in-page-panel.ts); with neither open, nothing follows it. While the switch is
+ * off, nothing listens.
  *
  * Not sent: a selection in a form field, or one holding an editor's text, which is the user's
  * own writing or a value such as a password's dots; one in Read Frog's own UI, such as a
@@ -248,11 +250,16 @@ export async function bindSidePanelSelectionForwarding(doc: Document = document)
     doc.addEventListener("keyup", sendOnceSettled)
   }
 
-  const unwatch = storageAdapter.watch<boolean>(SIDE_PANEL_FOLLOW_SELECTION_STORAGE_KEY, listen)
-  const following = await storageAdapter
-    .get(SIDE_PANEL_FOLLOW_SELECTION_STORAGE_KEY, false, followSelectionSchema)
-    .catch(() => false)
-  listen(following)
+  // Every write of the config comes here: the listeners are bound again only
+  // when the switch itself changed, as binding drops a selection on its way.
+  let following = false
+  const follow = (on: boolean) => {
+    if (on === following) return
+    following = on
+    listen(on)
+  }
+  const unwatch = watchMovedSetting(FOLLOW_SELECTION_SETTING, follow)
+  follow(await readMovedSetting(FOLLOW_SELECTION_SETTING).catch(() => false))
   // The selection this runtime was started for was made before it listened.
   if (following && startedForSelection) {
     sendOnceSettled()

@@ -1,7 +1,17 @@
+import type { SidePanelToolOpenVia } from "@/types/analytics"
 import type { Config } from "@/types/config/config"
 import { isFeatureOn } from "@/utils/features"
 
 export type SidePanelToolId = "chat" | "translate" | "review"
+
+/**
+ * A tool the panel was asked to show, and what asked: a shortcut, or for Chat a follow-up or
+ * annotation mode's Ask Chat.
+ */
+export interface SidePanelToolRequest {
+  tool: SidePanelToolId
+  via: Exclude<SidePanelToolOpenVia, "rail">
+}
 
 export interface SidePanelTool {
   id: SidePanelToolId
@@ -16,8 +26,8 @@ export const SIDE_PANEL_TOOLS = [
   { id: "review", icon: "tabler:cards", label: "sidePanel.tools.review" },
 ] as const satisfies readonly SidePanelTool[]
 
-/** The tool the panel opens on: the only one built so far. */
-export const DEFAULT_SIDE_PANEL_TOOL_ID: SidePanelToolId = "translate"
+/** The tool the panel opens on. */
+export const DEFAULT_SIDE_PANEL_TOOL_ID: SidePanelToolId = "chat"
 
 /** The tools to show. Translate is the Translation Hub, so it leaves when simple mode turns that off. */
 export function getSidePanelTools(config: Config): SidePanelTool[] {

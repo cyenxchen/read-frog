@@ -15,6 +15,12 @@ vi.mock("../pages/preference", () => ({
 vi.mock("../pages/advanced/other-settings", () => ({
   OtherSettingsPage: () => <LocationProbe page="other-settings" />,
 }))
+vi.mock("../pages/shortcuts", () => ({
+  ShortcutsPage: () => <LocationProbe page="shortcuts" />,
+}))
+vi.mock("../pages/file-translation", () => ({
+  FileTranslationPage: () => <LocationProbe page="file-translation" />,
+}))
 
 function renderAt(entry: string) {
   render(
@@ -42,6 +48,37 @@ describe("options sections that moved off Preferences", () => {
       expect((await screen.findByTestId("page")).textContent).toBe(
         `preference /preference?section=${sectionId}`,
       )
+    })
+  }
+})
+
+describe("the Shortcuts page, which moved into Preferences", () => {
+  for (const [entry, landsOn] of [
+    ["/shortcuts", "/preference/shortcuts"],
+    [
+      "/shortcuts?section=input-translation-hotkey",
+      "/preference/shortcuts?section=input-translation-hotkey",
+    ],
+  ] as const) {
+    it(`sends an old link (${entry}) to its new place`, async () => {
+      renderAt(entry)
+
+      expect((await screen.findByTestId("page")).textContent).toBe(`shortcuts ${landsOn}`)
+    })
+  }
+})
+
+describe("the PDFs and Ebooks pages, which became File Translation", () => {
+  for (const [entry, landsOn] of [
+    ["/pdf", "/file-translation"],
+    ["/ebooks", "/file-translation"],
+    ["/pdf?section=pdf-viewer-button", "/file-translation?section=pdf-viewer-button"],
+    ["/ebooks?section=ebook-translation", "/file-translation?section=ebook-translation"],
+  ] as const) {
+    it(`sends an old link (${entry}) to its new place`, async () => {
+      renderAt(entry)
+
+      expect((await screen.findByTestId("page")).textContent).toBe(`file-translation ${landsOn}`)
     })
   }
 })

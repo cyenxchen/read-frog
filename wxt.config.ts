@@ -36,6 +36,7 @@ export default defineConfig({
         "@read-frog/definitions": path.resolve(monorepoRoot, "packages/definitions/src"),
         "@read-frog/api-contract": path.resolve(monorepoRoot, "packages/api-contract/src"),
         "@read-frog/layout-engine": path.resolve(monorepoRoot, "packages/layout-engine/src"),
+        "@read-frog/providers": path.resolve(monorepoRoot, "packages/providers/src"),
       }
     : {},
   manifest: ({ mode, browser }) => ({
@@ -61,10 +62,12 @@ export default defineConfig({
       "contextMenus",
       // Safari has none of identity, offscreen or sidePanel, and its build has no
       // offscreen or side panel page, so its manifest doesn't ask for them.
-      ...(browser !== "safari" ? ["identity"] : []),
+      ...(mode === "test" && browser !== "safari" ? ["identity"] : []),
       "scripting",
       "webNavigation",
-      ...(browser !== "firefox" && browser !== "safari" ? ["offscreen", "sidePanel"] : []),
+      ...(mode === "test" && browser !== "firefox" && browser !== "safari"
+        ? ["offscreen", "sidePanel"]
+        : []),
     ],
     host_permissions: [
       "*://*/*", // Required for scripting.executeScript in any frame
@@ -86,6 +89,16 @@ export default defineConfig({
         resources: [`${CONTENT_RUNTIME_NAME}.js`, `${CONTENT_RUNTIME_NAME}/*`],
         matches: ["*://*/*", "file:///*"],
       },
+      // The side panel's page as the page shows it, where the browser has no panel of its own
+      // to open (utils/in-page-panel.ts).
+      ...(mode === "test"
+        ? [
+            {
+              resources: ["in-page-panel.html"],
+              matches: ["*://*/*", "file:///*"],
+            },
+          ]
+        : []),
     ],
     // Firefox-specific settings for MV3
     ...(browser === "firefox" && {
@@ -118,7 +131,8 @@ export default defineConfig({
         if (
           entrypoint.name === "translation-hub" ||
           entrypoint.name === "offscreen" ||
-          entrypoint.name === "sidepanel"
+          entrypoint.name === "sidepanel" ||
+          entrypoint.name === "in-page-panel"
         ) {
           entrypoint.skipped = true
         }

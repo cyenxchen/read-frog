@@ -1,4 +1,4 @@
-import { isNonAPIProvider } from "@/types/config/provider/constants"
+import { isNonAPIProvider } from "@read-frog/providers"
 import { ACCOUNT_FEATURES_ENABLED } from "./flag"
 
 /** Only seed fresh installs; stored/imported/synced provider lists never pass here. */

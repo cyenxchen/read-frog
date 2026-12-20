@@ -10,6 +10,7 @@ import { AUTH_CACHE_GROUP_KEY, DEFAULT_PROXY_CACHE_TTL_MS } from "@/utils/consta
 import { createLogger } from "@/utils/logging/logger"
 import { onMessage } from "@/utils/message"
 import { SessionCacheGroupRegistry } from "../../utils/session-cache/session-cache-group-registry"
+import { noteConfigSyncSessionChange } from "./config-sync"
 import { clearDifficultWordsAccessCache, noteDifficultWordsAccount } from "./difficult-words"
 import { clearHostedAiStatusCache } from "./hosted-ai-status"
 import { clearTTSPlanCache } from "./tts-synthesize"
@@ -110,6 +111,7 @@ export function proxyFetch() {
       )
       // Only here, not on a granted permission below: the account is the same then.
       void noteDifficultWordsAccount()
+      noteConfigSyncSessionChange()
     })
   }
 
@@ -121,6 +123,7 @@ export function proxyFetch() {
         log.error("Failed to invalidate auth cache", { error }),
       )
       void noteDifficultWordsAccount()
+      noteConfigSyncSessionChange()
     })
   }
 

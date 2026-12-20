@@ -92,8 +92,12 @@ describe("shortcut bindings", () => {
       getActionShortcutId("default-sentence-analysis"),
       getActionShortcutId("default-improve-writing"),
       getActionShortcutId("custom-1"),
+      "side-panel-shortcut",
+      "side-panel-translate-shortcut",
     ])
-    expect(bindings.at(-1)?.shortcut).toBe("")
+    expect(
+      bindings.find((binding) => binding.id === getActionShortcutId("custom-1"))?.shortcut,
+    ).toBe("")
   })
 
   it("lists the hover translation shortcut only while hover translation uses it", () => {
@@ -128,11 +132,14 @@ describe("shortcut bindings", () => {
     })
   })
 
-  it("starts the custom shortcuts on keys no other default has", () => {
+  it("starts the custom shortcuts and the side panel's on keys no other default has", () => {
     const config = structuredClone(DEFAULT_CONFIG)
     config.pageTranslation.node.hotkey = "custom"
     config.inputTranslation.hotkey = "custom"
     const bindings = getShortcutBindings(config, { difficultWords: true })
+    expect(bindings.map((binding) => binding.id)).toEqual(
+      expect.arrayContaining(["side-panel-shortcut", "side-panel-translate-shortcut"]),
+    )
 
     for (const binding of bindings) {
       expect(findShortcutOwner(bindings, binding.id, binding.shortcut)).toBeUndefined()
@@ -205,6 +212,21 @@ describe("ShortcutConfigItem", () => {
       expect(onChange).toHaveBeenCalledWith("Alt+Shift+V")
     })
     expect(toastAdd).not.toHaveBeenCalled()
+  })
+
+  it("turns down a key the side panel has", async () => {
+    const onChange = await renderItem(structuredClone(DEFAULT_CONFIG), "Alt+Shift+R")
+
+    record({ key: "s", altKey: true, shiftKey: true, code: "KeyS" })
+
+    await waitFor(() => {
+      expect(toastAdd).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: expect.stringMatching(/\|options\.shortcuts\.sidePanel\.panel\.title$/),
+        }),
+      )
+    })
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it("flags a clash saved before the check existed", async () => {
