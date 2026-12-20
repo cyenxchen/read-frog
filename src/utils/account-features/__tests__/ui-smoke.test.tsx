@@ -192,7 +192,6 @@ it("does not mount the hosted quota ring or account menus", () => {
         tools={SIDE_PANEL_TOOLS}
         activeToolId="translate"
         onToolChange={() => {}}
-        onClose={null}
         side="right"
       />
     </>,

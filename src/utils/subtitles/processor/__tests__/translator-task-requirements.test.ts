@@ -2,10 +2,14 @@ import { DEFAULT_PROVIDER_CONFIG } from "@read-frog/providers"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
 
-const getLocalConfigMock = vi.fn<(...args: any[]) => any>()
-const sendMessageMock = vi.fn<(...args: any[]) => any>()
-const serializeProviderRefMock = vi.fn<(...args: any[]) => any>()
-const toastAddMock = vi.fn<(...args: any[]) => any>()
+const { getLocalConfigMock, sendMessageMock, serializeProviderRefMock, toastAddMock } = vi.hoisted(
+  () => ({
+    getLocalConfigMock: vi.fn<(...args: any[]) => any>(),
+    sendMessageMock: vi.fn<(...args: any[]) => any>(),
+    serializeProviderRefMock: vi.fn<(...args: any[]) => any>(),
+    toastAddMock: vi.fn<(...args: any[]) => any>(),
+  }),
+)
 
 vi.mock("@/utils/config/storage", () => ({
   getLocalConfig: getLocalConfigMock,

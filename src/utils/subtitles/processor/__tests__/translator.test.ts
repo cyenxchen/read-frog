@@ -2,9 +2,11 @@ import type { SerializableProviderRef } from "@/utils/providers/provider-ref"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
 
-const getLocalConfigMock = vi.fn<(...args: any[]) => any>()
-const sendMessageMock = vi.fn<(...args: any[]) => any>()
-const getSubtitlesTranslatePromptMock = vi.fn<(...args: any[]) => any>()
+const { getLocalConfigMock, sendMessageMock, getSubtitlesTranslatePromptMock } = vi.hoisted(() => ({
+  getLocalConfigMock: vi.fn<(...args: any[]) => any>(),
+  sendMessageMock: vi.fn<(...args: any[]) => any>(),
+  getSubtitlesTranslatePromptMock: vi.fn<(...args: any[]) => any>(),
+}))
 
 vi.mock("@/utils/config/storage", () => ({
   getLocalConfig: getLocalConfigMock,

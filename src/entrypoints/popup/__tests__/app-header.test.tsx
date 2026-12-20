@@ -3,14 +3,16 @@ import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import App from "../app"
 
-const state = vi.hoisted(() => ({ off: new Set<string>(), sessionPending: false }))
+const state = vi.hoisted(() => ({ off: new Set<string>(), accountFeaturesEnabled: true }))
 
 vi.mock("@/hooks/use-feature-on", () => ({
   useFeatureOn: (id: string) => !state.off.has(id),
 }))
 vi.mock("@/utils/i18n", () => ({ i18n: { t: (key: string) => key } }))
-vi.mock("@/utils/auth/auth-client", () => ({
-  authClient: { useSession: () => ({ isPending: state.sessionPending }) },
+vi.mock("@/utils/account-features/flag", () => ({
+  get ACCOUNT_FEATURES_ENABLED() {
+    return state.accountFeaturesEnabled
+  },
 }))
 vi.mock("@/utils/navigation", () => ({ openOptionsPage: vi.fn<() => Promise<void>>() }))
 
@@ -40,43 +42,31 @@ vi.mock("../components/translation-mode-selector", () => ({ default: stub("mode"
 
 /** The header's right-hand buttons, left to right. */
 function headerButtons() {
-  return [...screen.getByTestId("usage-ring").parentElement!.children].map((el) =>
+  return [...screen.getByTestId("simple-mode").parentElement!.children].map((el) =>
     el.getAttribute("data-testid"),
   )
 }
 
 beforeEach(() => {
   state.off = new Set()
-  state.sessionPending = false
+  state.accountFeaturesEnabled = true
 })
 
 describe("popup header", () => {
-  it("has the Translation Hub button, then the usage ring and Simple mode", () => {
-    render(<App />)
-    expect(headerButtons()).toEqual(["translation-hub", "usage-ring", "simple-mode"])
-  })
-
-  it("leaves the Translation Hub button out while simple mode has the hub off", () => {
-    state.off = new Set(["translationHub"])
+  it("keeps the hosted Translation Hub out even in account-enabled tests", () => {
     render(<App />)
     expect(screen.queryByTestId("translation-hub")).not.toBeInTheDocument()
+    expect(screen.getByTestId("account")).toBeInTheDocument()
     expect(headerButtons()).toEqual(["usage-ring", "simple-mode"])
   })
 
-  it("holds the Translation Hub button back until the session is read, then keeps it", () => {
-    state.sessionPending = true
-    const { rerender } = render(<App />)
-    // The real ring mounts when the session is read; a hub shown before it would jump left.
+  it("keeps Simple mode but hides hosted controls in the account-off fork", () => {
+    state.accountFeaturesEnabled = false
+    render(<App />)
     expect(screen.queryByTestId("translation-hub")).not.toBeInTheDocument()
-
-    state.sessionPending = false
-    rerender(<App />)
-    expect(headerButtons()).toEqual(["translation-hub", "usage-ring", "simple-mode"])
-
-    // Fetching a signed-out session again makes it pending again; the header stays as it is.
-    state.sessionPending = true
-    rerender(<App />)
-    expect(headerButtons()).toEqual(["translation-hub", "usage-ring", "simple-mode"])
+    expect(screen.queryByTestId("account")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("ai-smart-context")).not.toBeInTheDocument()
+    expect(headerButtons()).toEqual(["simple-mode"])
   })
 })
 
