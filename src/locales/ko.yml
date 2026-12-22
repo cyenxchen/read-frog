@@ -1957,6 +1957,9 @@ options:
       preferLanguageMatchedTrack:
         title: "언어로 자막 선택"
         description: "동영상에 대상 언어 자막이 있으면 번역하지 않고 그대로 사용하고, 없으면 원본 언어 자막을 번역합니다. 이중 언어 모드에서는 그대로 사용하는 대상 언어 자막이 한 줄로 표시됩니다."
+      hideNativeCaptions:
+        title: "플레이어 기본 자막 숨기기"
+        description: "Read Frog 자막이 켜져 있는 동안 동영상 사이트의 기본 자막을 표시하지 않습니다. 끄면 두 자막이 함께 표시됩니다."
     aiQuota:
       title: AI 자막 사용량
       description: AI 음성 인식으로 모든 동영상에 정확한 자막을 만들어 줍니다

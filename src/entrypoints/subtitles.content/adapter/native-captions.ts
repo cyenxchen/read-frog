@@ -2,6 +2,7 @@ import type { AdapterContext } from "./adapter-context"
 import { HIDE_NATIVE_CAPTIONS_STYLE_ID } from "@/utils/constants/subtitles"
 import { subtitlesStore } from "../atoms"
 import { lookUpAtom } from "../learning/atoms"
+import { HIDING_NATIVE_CAPTIONS_SCOPE, keepsNativeCaptions } from "./native-captions-setting"
 
 type NativeCaptionsDeps = Pick<AdapterContext, "config" | "getFetcher">
 
@@ -29,7 +30,7 @@ export class NativeCaptions {
   }
 
   hideNativeSubtitles() {
-    this.getFetcher().hideNativeSubtitles?.()
+    if (!keepsNativeCaptions()) this.getFetcher().hideNativeSubtitles?.()
     if (this.isNativeSubtitlesHidden || !this.config.selectors.nativeSubtitles) {
       return
     }
@@ -42,8 +43,8 @@ export class NativeCaptions {
     const style = document.createElement("style")
     style.id = HIDE_NATIVE_CAPTIONS_STYLE_ID
     style.textContent = `
-      ${this.config.selectors.nativeSubtitles},
-      ${this.config.selectors.nativeSubtitles} * {
+      ${HIDING_NATIVE_CAPTIONS_SCOPE} ${this.config.selectors.nativeSubtitles},
+      ${HIDING_NATIVE_CAPTIONS_SCOPE} ${this.config.selectors.nativeSubtitles} * {
         display: none !important;
         opacity: 0 !important;
         visibility: hidden !important;

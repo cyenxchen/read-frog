@@ -2104,6 +2104,9 @@ options:
       preferLanguageMatchedTrack:
         title: "Pick subtitles by language"
         description: "Uses the video's own subtitles in your target language instead of translating; without them, translates the ones in your source language. In bilingual mode, subtitles already in your target language show as one line."
+      hideNativeCaptions:
+        title: "Hide the player's own subtitles"
+        description: "While Read Frog's subtitles are on, the video site's own subtitles are not shown. Turn this off to see both at once."
     aiQuota:
       title: AI subtitles quota
       description: AI speech recognition gets you accurate subtitles for any video

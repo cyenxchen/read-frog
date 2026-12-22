@@ -109,6 +109,9 @@ export const videoSubtitlesSchema = z.object({
   // language is shown untranslated, else a source-language one is translated. `.default()` is
   // load-bearing, as above, until the v124 migration runs.
   preferLanguageMatchedTrack: z.boolean().default(false),
+  // Whether the player's own captions are hidden while ours are on. This fork's setting, with no
+  // migration, so `.default()` is what fills it into a stored config.
+  hideNativeCaptions: z.boolean().default(true),
   requestQueueConfig: requestQueueConfigSchema,
   batchQueueConfig: batchQueueConfigSchema,
   customPromptsConfig: subtitleCustomPromptsConfigSchema,

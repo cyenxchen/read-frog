@@ -1962,6 +1962,9 @@ options:
       preferLanguageMatchedTrack:
         title: "Elegir subtítulos por idioma"
         description: "Usa los subtítulos propios del vídeo en tu idioma de destino en lugar de traducir; si no los hay, traduce los de tu idioma de origen. En modo bilingüe, los subtítulos que ya están en tu idioma de destino se muestran en una sola línea."
+      hideNativeCaptions:
+        title: "Ocultar los subtítulos del reproductor"
+        description: "Mientras los subtítulos de Read Frog están activados, no se muestran los del sitio de vídeo. Desactívalo para ver ambos a la vez."
     aiQuota:
       title: Cuota de subtítulos con IA
       description: El reconocimiento de voz con IA te da subtítulos precisos para cualquier vídeo

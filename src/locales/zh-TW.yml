@@ -1967,6 +1967,9 @@ options:
       preferLanguageMatchedTrack:
         title: "依語言選擇字幕"
         description: "影片已有目標語言字幕時直接使用，不再翻譯；沒有時優先翻譯來源語言字幕。雙語模式下，直接使用的目標語言字幕只顯示一行。"
+      hideNativeCaptions:
+        title: "隱藏播放器內建字幕"
+        description: "開啟陪讀蛙字幕時，不顯示影片網站內建的字幕。關閉後兩種字幕會同時顯示。"
     aiQuota:
       title: AI 字幕額度
       description: AI 利用語音轉文字技術取得任何影片的準確字幕

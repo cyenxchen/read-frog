@@ -779,6 +779,14 @@ const SETTING_ITEMS = [
     pageKey: "options.videoSubtitles.title",
   },
   {
+    sectionId: "subtitles-hide-native-captions",
+    route: "/video-subtitles",
+    titleKey: "options.videoSubtitles.preference.hideNativeCaptions.title",
+    descriptionKey: "options.videoSubtitles.preference.hideNativeCaptions.description",
+    pageKey: "options.videoSubtitles.title",
+    sectionKey: "options.videoSubtitles.preference.title",
+  },
+  {
     // Its own page, drilled into from the Video Subtitles page's Subtitle style section.
     sectionId: "subtitles-style",
     route: "/video-subtitles/style",

@@ -1957,6 +1957,9 @@ options:
       preferLanguageMatchedTrack:
         title: "言語で字幕を選ぶ"
         description: "動画に翻訳先の言語の字幕があれば、翻訳せずにそれを使います。なければ翻訳元の言語の字幕を翻訳します。バイリンガル表示では、翻訳先の言語の字幕は1行で表示されます。"
+      hideNativeCaptions:
+        title: "プレーヤー標準の字幕を隠す"
+        description: "Read Frog の字幕を表示している間、動画サイト標準の字幕を表示しません。オフにすると両方が同時に表示されます。"
     aiQuota:
       title: AI字幕の利用枠
       description: AIの音声認識で、どんな動画にも正確な字幕を生成します

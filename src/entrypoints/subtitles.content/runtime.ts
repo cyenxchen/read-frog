@@ -1,4 +1,5 @@
 import type { ContentScriptContext } from "#imports"
+import { watchHideNativeCaptionsSetting } from "./adapter/native-captions-setting"
 import { initBilibiliSubtitles } from "./init-bilibili-subtitles"
 import { initCourseraSubtitles } from "./init-coursera-subtitles"
 import { initEdxSubtitles } from "./init-edx-subtitles"
@@ -16,6 +17,7 @@ export function bootstrapSubtitlesRuntime(ctx: ContentScriptContext) {
   }
 
   hasBootstrappedSubtitlesRuntime = true
+  ctx.onInvalidated(watchHideNativeCaptionsSetting())
   initYoutubeSubtitles(ctx)
   initXcomSubtitles(ctx)
   initNetflixSubtitles(ctx)

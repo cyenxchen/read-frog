@@ -2,6 +2,7 @@ import type { ContentScriptContext } from "#imports"
 import { XCOM_STATUS_POLL_INTERVAL_MS } from "@/utils/constants/subtitles"
 import { bindSubtitlesToggleShortcut } from "./bind-subtitles-toggle-shortcut"
 import { createXcomSubtitlesAdapter } from "./platforms/xcom"
+import { syncWithXcomCaptionsButton } from "./platforms/xcom/captions-button-sync"
 import { getXcomConfig } from "./platforms/xcom/config"
 import {
   getCurrentPrimaryXcomStatusVideo,
@@ -100,6 +101,7 @@ export function initXcomSubtitles(ctx: ContentScriptContext) {
     initialized = true
     const unbindToggleShortcut = await bindSubtitlesToggleShortcut(adapter)
     ctx.onInvalidated(unbindToggleShortcut)
+    ctx.onInvalidated(syncWithXcomCaptionsButton(adapter))
     void adapter.initialize()
   }
 

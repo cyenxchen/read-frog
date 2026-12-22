@@ -7,6 +7,7 @@ import { cn } from "@/utils/styles/utils"
 import { ConfigItem } from "../../../components/config-item"
 import { ConfigNavItem } from "../../../components/config-nav-item"
 import { ConfigSection } from "../../../components/config-section"
+import { HideNativeCaptionsItem } from "./hide-native-captions-item"
 import { SubtitlesPlatformIcon } from "./platform-icon"
 import { WordLookupActionItem } from "./word-lookup-action-item"
 
@@ -83,6 +84,7 @@ export function PreferenceSection() {
           }}
         />
       </ConfigItem>
+      <HideNativeCaptionsItem />
     </ConfigSection>
   )
 }

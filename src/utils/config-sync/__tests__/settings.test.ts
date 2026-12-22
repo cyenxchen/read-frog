@@ -325,6 +325,7 @@ const STAYS_ON_THE_DEVICE = [
   "videoSubtitles.position.percent",
   "videoSubtitles.position.anchor",
   "videoSubtitles.preferLanguageMatchedTrack",
+  "videoSubtitles.hideNativeCaptions",
   // Kept only for a config read ahead of the v155 migration (beta-experience.ts).
   "betaExperience.sidePanel",
   "betaExperience.cloudSync",

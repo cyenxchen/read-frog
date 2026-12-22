@@ -11,6 +11,7 @@ import { createLogger } from "@/utils/logging/logger"
 import { bindSubtitlesToggleShortcut } from "./bind-subtitles-toggle-shortcut"
 import { createYoutubeSubtitlesAdapter } from "./platforms/youtube"
 import { createYoutubeCaptionTrackListener } from "./platforms/youtube/caption-track-listener"
+import { syncWithYoutubeCaptionsButton } from "./platforms/youtube/captions-button-sync"
 import { getYoutubeConfig } from "./platforms/youtube/config"
 import { watchShortsActiveReel } from "./platforms/youtube/shorts-active-reel-watcher"
 import { createShortsTranslateButtonMount } from "./renderer/mount-shorts-translate-button"
@@ -99,6 +100,7 @@ export function initYoutubeSubtitles(ctx: ContentScriptContext) {
       return
     }
     disposers.push(unbindToggleShortcut)
+    disposers.push(syncWithYoutubeCaptionsButton(adapter, config.selectors.playerContainer))
 
     const trackListener = createYoutubeCaptionTrackListener({
       playerContainerSelector: config.selectors.playerContainer,
