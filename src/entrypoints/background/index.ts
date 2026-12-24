@@ -26,6 +26,7 @@ import { startChatFollowUp } from "./chat/follow-up"
 import { ensureInitializedConfig, isFreshInstalledConfig } from "./config"
 import { setUpConfigBackup } from "./config-backup"
 import { setupConfigSync, syncConfigAfterUpdate } from "./config-sync"
+import { setupConnectedAppsHandlers } from "./connected-apps"
 import { initializeContextMenu, registerContextMenuListeners } from "./context-menu"
 import {
   cleanupAllAiSegmentationCache,
@@ -44,6 +45,7 @@ import { setupGlossaryMessageHandlers } from "./glossary"
 import { setupHostedAiStatusHandler } from "./hosted-ai-status"
 import { setupIframeInjection } from "./iframe-injection"
 import { createInPagePanels, setupInPagePanelMessageHandler } from "./in-page-panel"
+import { setupInPagePopupMessageHandler } from "./in-page-popup"
 import { setupLLMGenerateTextMessageHandlers } from "./llm-generate-text"
 import { initMockData } from "./mock-data"
 import { newUserGuide } from "./new-user-guide"
@@ -120,8 +122,13 @@ export default defineBackground({
       await openOptionsPage(message.data)
     })
 
+    const inPagePanels = createInPagePanels()
+    setupInPagePopupMessageHandler({
+      registerMessageHandler: onMessage,
+      windows: browser.windows,
+      tabs: browser.tabs,
+    })
     if (ACCOUNT_FEATURES_ENABLED) {
-      const inPagePanels = createInPagePanels()
       setupInPagePanelMessageHandler({
         panels: inPagePanels,
         registerMessageHandler: onMessage,
@@ -215,7 +222,7 @@ export default defineBackground({
 
     // Register context menu listeners synchronously
     // This ensures listeners are registered before Chrome completes initialization
-    registerContextMenuListeners(() => backgroundReady)
+    registerContextMenuListeners(() => backgroundReady, inPagePanels)
     // Synchronously too; it syncs nothing before the config is initialized.
     setupConfigSync(() => backgroundReady)
 
@@ -223,6 +230,7 @@ export default defineBackground({
     if (ACCOUNT_FEATURES_ENABLED) setupHostedAiStatusHandler()
     setupGlossaryMessageHandlers()
     if (ACCOUNT_FEATURES_ENABLED) setupNotebasePendingSaveProcessor(() => backgroundReady)
+    setupConnectedAppsHandlers()
     setupLLMGenerateTextMessageHandlers()
     if (!import.meta.env.PROD && ACCOUNT_FEATURES_ENABLED) {
       setupDifficultWordsHandlers()

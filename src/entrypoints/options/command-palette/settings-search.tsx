@@ -13,16 +13,11 @@ import {
 } from "@/components/ui/base-ui/command"
 import { isHiddenForkSearchItem } from "@/utils/account-features/ui-policy"
 import { configAtom } from "@/utils/atoms/config"
-import {
-  getAvailableBetaFeatures,
-  getBetaFeatureById,
-  isBetaFeatureAvailable,
-} from "@/utils/beta-features"
+import { getBetaFeatureById, isBetaFeatureAvailable } from "@/utils/beta-features"
 import { i18n } from "@/utils/i18n"
 import { hasPdfViewerButton } from "@/utils/pdf-reader-handoff/viewer-button"
 import { hasSidePanel } from "@/utils/side-panel"
 import { buildTurnOnLink } from "../pages/advanced/simple-mode/links"
-import { useIsDifficultWordsOpen } from "../pages/difficult-words/access"
 import { commandPaletteOpenAtom } from "./atoms"
 import { SEARCH_ITEMS } from "./search-items"
 import { scoreSearchItem } from "./search-match"
@@ -54,16 +49,11 @@ export function SettingsSearch() {
     return () => document.removeEventListener("keydown", handleKeyDown)
   }, [setOpen])
 
-  const isDifficultWordsOpen = useIsDifficultWordsOpen()
-
   const groupedItems = useMemo(() => {
-    const hasAvailableBetaFeatures = getAvailableBetaFeatures().length > 0
     const groups = new Map<(typeof SEARCH_ITEMS)[number]["pageKey"], typeof SEARCH_ITEMS>()
     for (const item of SEARCH_ITEMS) {
       if (isHiddenForkSearchItem(item)) continue
-      if (item.gate === "difficultWords" && !isDifficultWordsOpen) continue
       if (item.gate === "sidePanel" && !hasSidePanel()) continue
-      if (item.gate === "betaFeatures" && !hasAvailableBetaFeatures) continue
       if (item.betaFeatureId) {
         const betaFeature = getBetaFeatureById(item.betaFeatureId)
         if (!betaFeature || !isBetaFeatureAvailable(betaFeature)) continue
@@ -77,7 +67,7 @@ export function SettingsSearch() {
       }
     }
     return groups
-  }, [isDifficultWordsOpen])
+  }, [])
 
   useEffect(() => {
     const sectionId = getSectionIdFromSearch(search)

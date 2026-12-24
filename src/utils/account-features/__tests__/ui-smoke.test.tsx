@@ -19,8 +19,10 @@ import { OtherSettingsPage } from "@/entrypoints/options/pages/advanced/other-se
 import { SimpleModePage } from "@/entrypoints/options/pages/advanced/simple-mode"
 import { ApiProvidersPage } from "@/entrypoints/options/pages/api-providers"
 import { ActionEditorTabs } from "@/entrypoints/options/pages/custom-actions/action-config-form/editor-tabs"
+import { ConnectedAppsConfig } from "@/entrypoints/options/pages/custom-actions/connected-apps/connected-apps-config"
 import { BetaExperienceSection } from "@/entrypoints/options/pages/preference/beta-experience"
 import { ConfigManagementSection } from "@/entrypoints/options/pages/preference/config"
+import { ManualSyncPage } from "@/entrypoints/options/pages/preference/config/manual-sync"
 import { ActionsSection } from "@/entrypoints/options/pages/selection-toolbar/actions"
 import { ShortcutsPage } from "@/entrypoints/options/pages/shortcuts"
 import { VideoSubtitlesPage } from "@/entrypoints/options/pages/video-subtitles"
@@ -164,7 +166,7 @@ function mount(element: ReactNode, type = "update") {
   })
   clients.push(client)
   client.setQueryData(["last-viewed-blog-date"], null)
-  client.setQueryData(["latest-blog-post", "en"], {
+  client.setQueryData(["latest-blog-post", "en", null], {
     type,
     title: "Ordinary update",
     url: "/blog/update",
@@ -230,6 +232,11 @@ it("command palette offers no Product, Roadmap or Help & Community destinations"
 })
 it("config management hides Google Drive sync and offers local config tools", () => {
   mount(<ConfigManagementSection />)
+  expect(screen.getByRole("link", { name: /manualSyncPage\.title/ })).toHaveAttribute(
+    "href",
+    "/preference/manual-sync",
+  )
+  mount(<ManualSyncPage />)
 
   expect(screen.queryByText("options.preference.config.googleDrive.title")).not.toBeInTheDocument()
   expect(
@@ -359,8 +366,13 @@ it("Video Subtitles keeps preferences without AI quota", () => {
   mount(<VideoSubtitlesPage />)
   expect(screen.getByText("Subtitle preferences")).toBeInTheDocument()
 })
+it("shows the local Anki card without an account connection", () => {
+  const { container } = mount(<ConnectedAppsConfig />)
+  expect(container.querySelector("#connected-apps-anki")).toBeInTheDocument()
+  expect(container.querySelector("#connected-apps-maimemo")).not.toBeInTheDocument()
+})
 it("action editor keeps config without mounting Notebase, including retained connections", () => {
-  mount(<ActionEditorTabs config={<p>Action config</p>} notebase={<p>Notebase connection</p>} />)
+  mount(<ActionEditorTabs config={<p>Action config</p>} save={<p>Notebase connection</p>} />)
   expect(screen.getByText("Action config")).toBeInTheDocument()
   expect(screen.queryByText("Notebase connection")).not.toBeInTheDocument()
   expect(screen.queryByRole("tab")).not.toBeInTheDocument()
@@ -380,6 +392,8 @@ it("command palette hides all account sections while keeping ordinary settings",
     "selection-toolbar-note-suggestion",
     "subtitles-ai-quota",
     "difficult-words-levels",
+    "connected-apps-maimemo",
+    "cloud-sync",
   ]) {
     const item = SEARCH_ITEMS.find((entry) => entry.sectionId === sectionId)!
     expect(screen.queryByText(item.titleKey)).not.toBeInTheDocument()

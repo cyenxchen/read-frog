@@ -53,7 +53,11 @@ function getUILang(): string {
 }
 
 export async function setupUninstallSurvey() {
-  if (!shouldRegisterUninstallSurvey()) return browser.runtime.setUninstallURL("") // fork:account-off
+  if (!shouldRegisterUninstallSurvey()) {
+    // fork:account-off
+    await browser.runtime.setUninstallURL("")
+    return
+  }
   const surveyUrl = i18n.t("uninstallSurveyUrl")
   const browserType = import.meta.env.BROWSER
 

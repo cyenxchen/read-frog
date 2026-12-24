@@ -14,6 +14,11 @@ import {
   writeConfigAsOwnWrite,
   writeConfigFromDrive,
 } from "@/utils/config-sync/browser-storage"
+import {
+  CONFIG_SYNC_INTERVAL_ALARM,
+  CONFIG_SYNC_RETRY_ALARM,
+  CONFIG_SYNC_DUE_ALARM,
+} from "@/utils/config-sync/constants"
 import { ConfigSyncEngine } from "@/utils/config-sync/engine"
 import { ConfigSyncService } from "@/utils/config-sync/service"
 import { createOrpcConfigSyncTransport } from "@/utils/config-sync/transport"
@@ -29,12 +34,6 @@ const log = createLogger("background/config-sync")
 
 let service: ConfigSyncService | null = null
 let ready: Promise<unknown> = Promise.resolve()
-
-async function readBetaEnabled(): Promise<boolean> {
-  if (!ACCOUNT_FEATURES_ENABLED) return false
-  const stored = await readStoredConfig()
-  return stored?.config.betaExperience.cloudSync === true
-}
 
 async function fetchAccount(): Promise<ConfigSyncAccount | null> {
   // Throws when the server can't be reached: the sync is tried again later.
@@ -64,7 +63,6 @@ function createService(): ConfigSyncService {
     engine,
     now,
     clientVersion: EXTENSION_VERSION,
-    readBetaEnabled,
     probeSession: async () => {
       const cookies = await readApiSessionCookies()
       if (cookies === null) return { mayBeSignedIn: true, digest: null }
@@ -78,8 +76,8 @@ function createService(): ConfigSyncService {
       create: (name, info) => browser.alarms.create(name, info),
       clear: (name) => browser.alarms.clear(name),
     },
-    // Written only when it changes: a background starting with Beta off
-    // clears the list, and starts often.
+    // Written only when it changes: every start of the background works the
+    // list out again, and it starts often.
     writeLocked: async (keys) => {
       const stored = (await storage.getItem<string[]>(CONFIG_SYNC_LOCKED_ITEM)) ?? []
       if (dequal(stored, keys)) return
@@ -122,6 +120,19 @@ function requestSync(
  * sync ever lands on a config a migration is about to replace.
  */
 export function setupConfigSync(backgroundReady: () => Promise<unknown>): void {
+  if (!ACCOUNT_FEATURES_ENABLED) {
+    void backgroundReady()
+      .then(async () => {
+        await Promise.all([
+          browser.alarms.clear(CONFIG_SYNC_INTERVAL_ALARM),
+          browser.alarms.clear(CONFIG_SYNC_RETRY_ALARM),
+          browser.alarms.clear(CONFIG_SYNC_DUE_ALARM),
+          storage.removeItem(CONFIG_SYNC_LOCKED_ITEM),
+        ])
+      })
+      .catch((error) => log.warn("Failed to clear inactive sync state", { error }))
+    return
+  }
   service = createService()
   ready = backgroundReady().then(async () => {
     try {
@@ -134,7 +145,6 @@ export function setupConfigSync(backgroundReady: () => Promise<unknown>): void {
   // The change tracker: every write of the config, from any page, with the
   // value it replaced. In order: each waits for the same promise.
   storage.watch<unknown>(`local:${CONFIG_STORAGE_KEY}`, (newValue, oldValue) => {
-    if (!ACCOUNT_FEATURES_ENABLED) return
     void whenReady("noting a change", (current) =>
       current.onConfigChanged(newValue, oldValue),
     ).catch(() => {})
@@ -167,7 +177,7 @@ export function setupConfigSync(backgroundReady: () => Promise<unknown>): void {
   )
   onMessage("resetConfigForReinstall", (message) =>
     whenReady("the recovery reset", async (current) => {
-      // A browser that never had Beta on has nothing of sync to start over.
+      // A browser that keeps no sync state yet has nothing of sync to start over.
       if (!(await hasStoredConfigSyncState())) {
         const stored = await readStoredConfig()
         if (stored) await backUpConfig(stored.config)
@@ -181,6 +191,7 @@ export function setupConfigSync(backgroundReady: () => Promise<unknown>): void {
 
 /** The extension was updated: one sync, as at a browser start. */
 export function syncConfigAfterUpdate(): void {
+  if (!ACCOUNT_FEATURES_ENABLED) return
   void requestSync("startup").catch(() => {})
 }
 

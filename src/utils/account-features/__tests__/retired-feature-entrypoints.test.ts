@@ -13,7 +13,7 @@ it("makes retired fork features inert even when saved settings enable them", () 
   config.selectionToolbar.features.speak.enabled = true
   config.difficultWords.enabled = true
 
-  const shortcuts = getShortcutBindings(config, { difficultWords: true }).map((item) => item.id)
+  const shortcuts = getShortcutBindings(config).map((item) => item.id)
   const selectionMenu = getSelectionContextMenuItems(config).map((item) => item.id)
   const toolbar = getSelectionToolbarItems(config).filter((item) => item.shown)
   expect.soft(shortcuts).not.toContain("translation-hub-shortcut")

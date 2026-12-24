@@ -1,4 +1,9 @@
-import { CUSTOM_ACTION_NOTEBASE_SECTION_ID, SITE_INTROS_SECTION_ID } from "@/utils/navigation"
+import {
+  CONNECTED_APPS_SECTION_ID,
+  getConnectedAppCardId,
+  CUSTOM_ACTION_NOTEBASE_SECTION_ID,
+  SITE_INTROS_SECTION_ID,
+} from "@/utils/navigation"
 import { ACCOUNT_FEATURES_ENABLED } from "./flag"
 
 export function shouldOpenInstallGuide(): boolean {
@@ -14,6 +19,9 @@ export const HIDDEN_ACCOUNT_SECTION_IDS: ReadonlySet<string> = new Set(
         CUSTOM_ACTION_NOTEBASE_SECTION_ID,
         SITE_INTROS_SECTION_ID,
         "beta-experience",
+        "cloud-sync",
+        CONNECTED_APPS_SECTION_ID,
+        getConnectedAppCardId("maimemo"),
         "built-in-ai-usage",
         "difficult-words-shortcut",
         "google-drive-sync",

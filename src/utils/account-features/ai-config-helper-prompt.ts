@@ -11,7 +11,7 @@ export function filterAccountFeaturesFromAiPrompt(
 ): string {
   if (ACCOUNT_FEATURES_ENABLED) return prompt
 
-  const notebaseLabel = translateIn("en", "options.selectionToolbar.customActions.tabs.notebase")
+  const notebaseLabel = translateIn("en", "options.selectionToolbar.customActions.tabs.saveTo")
   const lines = prompt.split("\n")
   if (uiLocale !== "en") {
     const glossaryRow = lines.findIndex((line) => line.startsWith(`- ${notebaseLabel} → `))
@@ -20,7 +20,7 @@ export function filterAccountFeaturesFromAiPrompt(
   return lines
     .join("\n")
     .replace(
-      "The editor has two tabs: Config (every setting below, in this order) and Notebase.",
+      "The editor has two tabs: Config (every setting below, in this order) and Save to.",
       "The editor contains the Config settings below, in this order.",
     )
     .replace("Read Frog's built-in AI, or ", "")
@@ -29,6 +29,6 @@ export function filterAccountFeaturesFromAiPrompt(
       " Add one when the Notebase should keep the selection next to the answer (the built-in Sentence Analysis and Improve Writing start with one, so it keeps the sentence).",
       "",
     )
-    .replace(/^### Notebase tab\nOptionally saves every result[^\n]*\n\n/m, "")
+    .replace(/^### Save to tab\nOptionally saves a result[^\n]*\n\n/m, "")
     .replace(" unless it exists only for the Notebase", "")
 }

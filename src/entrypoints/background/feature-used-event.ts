@@ -65,4 +65,10 @@ export function setupFeatureUsedEventHandlers(): void {
   onMessage("trackSidePanelEvent", async (message) => {
     await captureSidePanelEventInBackground(message.data)
   })
+
+  onMessage("trackDifficultWordsLevelEvent", async (message) => {
+    if (!ANALYTICS_ENABLED) return
+    const analytics = await import("./analytics")
+    await analytics.captureDifficultWordsLevelEventInBackground(message.data)
+  })
 }

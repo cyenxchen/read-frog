@@ -4,7 +4,6 @@ import { useLocation } from "react-router"
 import { FeatureSwitch } from "@/components/feature-switch"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag" // fork:account-off
 import { configAtom } from "@/utils/atoms/config"
-import { useDifficultWordsAccess } from "@/utils/difficult-words/tab-state"
 import { getFeatureDescription, getFeatureTitle } from "@/utils/feature-text"
 import {
   childrenOf,
@@ -29,11 +28,7 @@ import { SiteIntrosItem } from "./site-intros"
  * the top-level features only.
  */
 export function SimpleModePage() {
-  // While it is in testing, an account difficult words is closed to has no switch for it.
-  const difficultWordsDenied = useDifficultWordsAccess(true, { fresh: true }).data === "denied"
-  const features = TOP_LEVEL_FEATURES.filter(
-    (id) => hasFeatureSwitch(id) && (id !== "difficultWords" || !difficultWordsDenied),
-  )
+  const features = TOP_LEVEL_FEATURES.filter((id) => hasFeatureSwitch(id))
 
   return (
     <PageLayout

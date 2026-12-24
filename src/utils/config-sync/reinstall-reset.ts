@@ -1,5 +1,6 @@
 import type { Config } from "@/types/config/config"
 import { storage } from "#imports"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { readStoredConfig, setLocalConfig } from "@/utils/config/storage"
 import { createLogger } from "@/utils/logging/logger"
 import { sendMessage } from "@/utils/message"
@@ -24,11 +25,13 @@ const log = createLogger("config-sync/reinstall-reset")
  * Only when the background can't be reached is it done here.
  */
 export async function resetConfigForReinstall(defaults: Config): Promise<void> {
-  try {
-    await sendMessage("resetConfigForReinstall", { config: defaults })
-    return
-  } catch (error) {
-    log.warn("The background could not reset the config; resetting it here", { error })
+  if (ACCOUNT_FEATURES_ENABLED) {
+    try {
+      await sendMessage("resetConfigForReinstall", { config: defaults })
+      return
+    } catch (error) {
+      log.warn("The background could not reset the config; resetting it here", { error })
+    }
   }
   const stored = await readStoredConfig()
   if (stored) await backUpConfig(stored.config)
