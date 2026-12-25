@@ -12,7 +12,7 @@ import {
 } from "@testing-library/react"
 import { createStore, Provider } from "jotai"
 import { afterEach, expect, it, vi } from "vitest"
-import { SaveToNotebaseButton } from "@/components/custom-action/save-to-notebase-button"
+import { SaveNoteButton } from "@/components/custom-action/save-note-button"
 import { useHostedAiStatus } from "@/components/llm-providers/use-hosted-ai-status"
 import { useNoteSuggestion } from "@/components/note-suggestion/use-note-suggestion"
 import { buildAiConfigHelperPrompt } from "@/entrypoints/options/pages/custom-actions/action-config-form/ai-config-helper-prompt"
@@ -123,7 +123,7 @@ it("hosted status polling is disabled even after the session resolves", async ()
 it("save-to-Notebase button is absent", () => {
   const action = getSelectionToolbarActions(DEFAULT_CONFIG.selectionToolbar)[0]!
   const { container } = render(
-    <SaveToNotebaseButton
+    <SaveNoteButton
       action={action}
       failed={false}
       isRunning={false}
@@ -132,6 +132,30 @@ it("save-to-Notebase button is absent", () => {
     />,
   )
   expect(container).toBeEmptyDOMElement()
+})
+it("offers only Anki when connected even if the saved destination requires an account", () => {
+  const store = createStore()
+  const config = structuredClone(DEFAULT_CONFIG)
+  config.connectedApps.anki.connected = true
+  store.set(configAtom, config)
+  const action = getSelectionToolbarActions(config.selectionToolbar)[0]!
+  render(
+    <Provider store={store}>
+      <SaveNoteButton
+        action={{
+          ...action,
+          saveDestination: "maimemo",
+          anki: { enabled: true, deckName: "Local", modelName: "Basic", mappings: [] },
+        }}
+        failed={false}
+        isRunning={false}
+        result={{ Word: "word" }}
+        surface="selection_toolbar"
+      />
+    </Provider>,
+  )
+  expect(screen.getAllByRole("button")).toHaveLength(1)
+  expect(screen.getByRole("button", { name: "connectedApps.saveTo.anki" })).toBeEnabled()
 })
 it("YouTube has native subtitles without constructing an AI fetcher", () => {
   const adapter = createYoutubeSubtitlesAdapter({

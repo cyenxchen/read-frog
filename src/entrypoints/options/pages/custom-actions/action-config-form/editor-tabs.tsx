@@ -1,10 +1,11 @@
 import type { CustomActionEditorTab } from "@/utils/navigation"
-import { IconSettings, IconTable } from "@tabler/icons-react"
+import { IconBookmark, IconSettings } from "@tabler/icons-react"
 import { useSelector } from "@tanstack/react-store"
-import { useAtom } from "jotai"
+import { useAtom, useAtomValue } from "jotai"
 import { useMemo, useRef } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/base-ui/tabs"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag" // fork:account-off
+import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { i18n } from "@/utils/i18n"
 import { CUSTOM_ACTION_NOTEBASE_SECTION_ID } from "@/utils/navigation"
 import { sanitizeCustomActionNotebaseConnection } from "@/utils/notebase/connection"
@@ -12,7 +13,7 @@ import { cn } from "@/utils/styles/utils"
 import { customActionEditorTabAtom } from "../atoms"
 import { useActionEditor } from "./action-editor"
 
-type TabsKey = "config" | "notebase" | "hasErrors" | "connected" | "needsAttention"
+type TabsKey = "config" | "saveTo" | "hasErrors" | "connected" | "needsAttention"
 
 function t(key: TabsKey) {
   return i18n.t(`options.selectionToolbar.customActions.tabs.${key}`)
@@ -37,7 +38,7 @@ function StatusDot({ tone, label }: { tone: "neutral" | "destructive"; label: st
 
 function ConfigTabStatus() {
   const { form } = useActionEditor().state
-  // Mapping problems belong to the Notebase tab's own dot.
+  // Mapping problems belong to the "Save to" tab's own dot.
   const hasErrors = useSelector(form.store, (state) =>
     Object.entries(state.fieldMeta).some(
       ([name, meta]) => !name.startsWith("notebaseConnection") && (meta?.errors.length ?? 0) > 0,
@@ -65,15 +66,15 @@ function NotebaseTabStatus() {
 }
 
 /**
- * Config | Notebase. Both panels stay mounted, so the form keeps one set of field instances and one
+ * Config | Save to. Both panels stay mounted, so the form keeps one set of field instances and one
  * autosave session, and editor state such as undo history survives a tab switch.
  */
 export function ActionEditorTabs({
   config,
-  notebase,
+  save,
 }: {
   config: React.ReactNode
-  notebase: React.ReactNode
+  save: React.ReactNode
 }) {
   const [tab, setTab] = useAtom(customActionEditorTabAtom)
   const tabBarRef = useRef<HTMLDivElement>(null)
@@ -91,7 +92,8 @@ export function ActionEditorTabs({
     })
   }
 
-  if (!ACCOUNT_FEATURES_ENABLED) return <>{config}</> // fork:account-off
+  const apps = useAtomValue(configFieldsAtomMap.connectedApps)
+  if (!ACCOUNT_FEATURES_ENABLED && !apps.anki.connected) return <>{config}</>
 
   return (
     <Tabs value={tab} onValueChange={handleValueChange} className="gap-4">
@@ -106,20 +108,20 @@ export function ActionEditorTabs({
           </TabsTrigger>
           <TabsTrigger
             id={CUSTOM_ACTION_NOTEBASE_SECTION_ID}
-            value="notebase"
+            value="save"
             className={SCROLL_MARGIN}
           >
-            <IconTable />
-            {t("notebase")}
-            <NotebaseTabStatus />
+            <IconBookmark />
+            {t("saveTo")}
+            {ACCOUNT_FEATURES_ENABLED && <NotebaseTabStatus />}
           </TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="config" keepMounted>
         {config}
       </TabsContent>
-      <TabsContent value="notebase" keepMounted>
-        {notebase}
+      <TabsContent value="save" keepMounted>
+        {save}
       </TabsContent>
     </Tabs>
   )

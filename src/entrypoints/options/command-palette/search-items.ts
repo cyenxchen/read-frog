@@ -5,8 +5,10 @@ import type { FeatureTag } from "@/utils/features"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { BETA_FEATURES } from "@/utils/beta-features"
 import {
+  CONNECTED_APPS_SECTION_ID,
   CUSTOM_ACTION_LAYOUT_SECTION_ID,
   CUSTOM_ACTION_NOTEBASE_SECTION_ID,
+  getConnectedAppCardId,
   SIMPLE_MODE_SECTION_ID,
   SITE_INTROS_SECTION_ID,
 } from "@/utils/navigation"
@@ -29,12 +31,10 @@ export interface SearchItem {
    */
   feature?: FeatureTag
   /**
-   * Found only where its section can show. difficultWords: while the feature is not closed to
-   * the account (in testing, its page is hidden too). sidePanel: in a browser with a side panel.
-   * betaFeatures: while at least one beta feature is available in this browser. pdfViewerButton:
-   * in browsers whose own PDF viewer can show the button.
+   * Found only where its section can show. sidePanel: in a browser with a side panel.
+   * pdfViewerButton: in browsers whose own PDF viewer can show the button.
    */
-  gate?: "difficultWords" | "sidePanel" | "betaFeatures" | "pdfViewerButton"
+  gate?: "sidePanel" | "pdfViewerButton"
   /** Present on per-feature beta rows so availability follows the registry. */
   betaFeatureId?: BetaFeatureId
 }
@@ -52,7 +52,6 @@ type SearchItemDefinition = Omit<
 /** Pages the sidebar shows only where their gate is open. */
 const PAGE_GATES: Partial<Record<SidebarPagePath, SearchItem["gate"]>> = {
   "/chat": "sidePanel",
-  "/difficult-words": "difficultWords",
 }
 
 const SETTING_ITEMS = [
@@ -154,20 +153,37 @@ const SETTING_ITEMS = [
     sectionKey: "options.preference.extensionActivation.title",
   },
   {
-    sectionId: "google-drive-sync",
+    sectionId: "cloud-sync",
     route: "/preference",
-    titleKey: "options.preference.config.googleDrive.title",
-    descriptionKey: "options.preference.config.googleDrive.description",
+    titleKey: "options.preference.config.cloudSync.title",
+    descriptionKey: "options.preference.config.cloudSync.description",
     pageKey: "options.preference.title",
     sectionKey: "options.preference.config.title",
   },
   {
-    sectionId: "manual-config-sync",
-    route: "/preference",
-    titleKey: "options.preference.config.manualSync.title",
+    // Its own page, drilled into from the Preference page's Config section.
+    sectionId: "manual-sync",
+    route: "/preference/manual-sync",
+    titleKey: "options.preference.config.manualSyncPage.title",
     descriptionKey: "options.preference.config.manualSync.description",
     pageKey: "options.preference.title",
     sectionKey: "options.preference.config.title",
+  },
+  {
+    sectionId: "google-drive-sync",
+    route: "/preference/manual-sync",
+    titleKey: "options.preference.config.googleDrive.title",
+    descriptionKey: "options.preference.config.googleDrive.description",
+    pageKey: "options.preference.title",
+    sectionKey: "options.preference.config.manualSyncPage.title",
+  },
+  {
+    sectionId: "manual-config-sync",
+    route: "/preference/manual-sync",
+    titleKey: "options.preference.config.manualSync.title",
+    descriptionKey: "options.preference.config.manualSync.description",
+    pageKey: "options.preference.title",
+    sectionKey: "options.preference.config.manualSyncPage.title",
   },
   {
     // Its own page, drilled into from the Preference page's Config section.
@@ -189,7 +205,6 @@ const SETTING_ITEMS = [
   {
     sectionId: "beta-experience",
     route: "/preference",
-    gate: "betaFeatures",
     titleKey: "options.preference.betaExperience.title",
     descriptionKey: "options.preference.betaExperience.description",
     pageKey: "options.preference.title",
@@ -224,7 +239,6 @@ const SETTING_ITEMS = [
     titleKey: "options.shortcuts.difficultWords.title",
     descriptionKey: "options.shortcuts.difficultWords.description",
     pageKey: "options.shortcuts.title",
-    gate: "difficultWords",
     feature: "difficultWords",
   },
   {
@@ -360,12 +374,33 @@ const SETTING_ITEMS = [
     pageKey: "options.selectionToolbar.customActions.title",
   },
   {
-    // The Notebase tab trigger itself; the scroll activates it.
+    // The "Save to" tab trigger, where the Notebase settings are; the scroll activates it.
     sectionId: CUSTOM_ACTION_NOTEBASE_SECTION_ID,
     route: "/custom-actions",
     titleKey: "options.selectionToolbar.customActions.form.notebase.title",
     descriptionKey: "options.selectionToolbar.customActions.form.notebase.description",
     pageKey: "options.selectionToolbar.customActions.title",
+  },
+  {
+    sectionId: CONNECTED_APPS_SECTION_ID,
+    route: "/custom-actions",
+    titleKey: "connectedApps.settings.title",
+    descriptionKey: "connectedApps.settings.description",
+    pageKey: "options.selectionToolbar.customActions.title",
+  },
+  {
+    sectionId: getConnectedAppCardId("anki"),
+    route: "/custom-actions",
+    titleKey: "connectedApps.names.anki",
+    pageKey: "options.selectionToolbar.customActions.title",
+    sectionKey: "connectedApps.settings.title",
+  },
+  {
+    sectionId: getConnectedAppCardId("maimemo"),
+    route: "/custom-actions",
+    titleKey: "connectedApps.names.maimemo",
+    pageKey: "options.selectionToolbar.customActions.title",
+    sectionKey: "connectedApps.settings.title",
   },
 
   // Translation page
@@ -859,7 +894,6 @@ const SETTING_ITEMS = [
     descriptionKey: "options.difficultWords.lookupAction.description",
     pageKey: "options.difficultWords.title",
     sectionKey: "options.difficultWords.usage.title",
-    gate: "difficultWords",
   },
   {
     sectionId: "difficult-words-levels",
@@ -867,7 +901,6 @@ const SETTING_ITEMS = [
     titleKey: "options.difficultWords.levels.title",
     descriptionKey: "options.difficultWords.levels.description",
     pageKey: "options.difficultWords.title",
-    gate: "difficultWords",
   },
 
   // Text to Speech page

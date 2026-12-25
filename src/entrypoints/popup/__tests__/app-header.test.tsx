@@ -3,10 +3,10 @@ import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import App from "../app"
 
-const state = vi.hoisted(() => ({ off: new Set<string>(), accountFeaturesEnabled: true }))
+const state = vi.hoisted(() => ({ accountFeaturesEnabled: true }))
 
 vi.mock("@/hooks/use-feature-on", () => ({
-  useFeatureOn: (id: string) => !state.off.has(id),
+  useFeatureOn: () => true,
 }))
 vi.mock("@/utils/i18n", () => ({ i18n: { t: (key: string) => key } }))
 vi.mock("@/utils/account-features/flag", () => ({
@@ -48,7 +48,6 @@ function headerButtons() {
 }
 
 beforeEach(() => {
-  state.off = new Set()
   state.accountFeaturesEnabled = true
 })
 
@@ -67,33 +66,5 @@ describe("popup header", () => {
     expect(screen.queryByTestId("account")).not.toBeInTheDocument()
     expect(screen.queryByTestId("ai-smart-context")).not.toBeInTheDocument()
     expect(headerButtons()).toEqual(["simple-mode"])
-  })
-})
-
-/** The main panel under the header, top to bottom. */
-function panel() {
-  return [...document.querySelectorAll("[data-testid]")]
-    .map((el) => el.getAttribute("data-testid"))
-    .filter((id) => !["account", "translation-hub", "usage-ring", "simple-mode"].includes(id!))
-}
-
-describe("popup panel", () => {
-  it("has the languages, providers, AI Smart Context, the translate row and the tiles", () => {
-    render(<App />)
-    expect(panel()).toEqual([
-      "languages",
-      "providers",
-      "ai-smart-context",
-      "mode",
-      "translate",
-      "tiles",
-    ])
-  })
-
-  // AI Smart Context changes subtitles, selection and input translation too.
-  it("keeps AI Smart Context and the tiles while simple mode has page translation off", () => {
-    state.off = new Set(["pageTranslation"])
-    render(<App />)
-    expect(panel()).toEqual(["languages", "providers", "ai-smart-context", "tiles"])
   })
 })

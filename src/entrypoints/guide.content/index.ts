@@ -43,7 +43,7 @@ export default defineContentScript({
         return
       }
 
-      // The PDF reader asking for the PDF its tab brought from the browser's own viewer.
+      // The PDF reader or PDF translation asking for the PDF its tab brought from the browser's own viewer.
       const pdfHandoffRequest = ACCOUNT_FEATURES_ENABLED
         ? parsePdfReaderHandoffRequest(e, window)
         : null
