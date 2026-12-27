@@ -17,6 +17,7 @@ import { createLogger } from "@/utils/logging/logger"
 import { setupContentScriptLogging } from "@/utils/logging/setup"
 import { onMessage, sendMessage } from "@/utils/message"
 import { createExtensionStatusResponse } from "./extension-status"
+import { handlePageToolsRequest, parsePageToolsRequest, readPageToolsFeatures } from "./page-tools"
 import { answerPdfReaderHandoffRequest, parsePdfReaderHandoffRequest } from "./pdf-reader-handoff"
 
 const log = createLogger("guide.content")
@@ -39,6 +40,8 @@ export default defineContentScript({
 
       const extensionStatusResponse = createExtensionStatusResponse(e, window, EXTENSION_VERSION)
       if (extensionStatusResponse) {
+        // In the one answer the page takes: it settles on the first.
+        extensionStatusResponse.data.features = await readPageToolsFeatures()
         window.postMessage(extensionStatusResponse, window.location.origin)
         return
       }
@@ -57,6 +60,12 @@ export default defineContentScript({
         })
         log.info("Answered a PDF reader handoff", { type: message.type })
         window.postMessage(message, window.location.origin, transfer)
+        return
+      }
+
+      const pageToolsRequest = parsePageToolsRequest(e, window)
+      if (pageToolsRequest) {
+        await handlePageToolsRequest(pageToolsRequest)
         return
       }
 

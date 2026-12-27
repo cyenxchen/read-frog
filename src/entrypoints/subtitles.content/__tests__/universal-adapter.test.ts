@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { configAtom } from "@/utils/atoms/config"
 import {
   NAVIGATION_HANDLER_DELAY,
   SUBTITLES_SOURCE,
@@ -457,6 +458,42 @@ describe("universalVideoAdapter", () => {
       expect(showNativeSubtitles).toHaveBeenCalled()
     },
   )
+
+  it("hides native captions again after a track change cleaned the fetcher up", async () => {
+    const { adapter, subtitlesFetcher } = createAdapter([{ text: "hello", start: 0, end: 500 }])
+    const hideNativeSubtitles = vi.fn<() => void>()
+    Object.assign(subtitlesFetcher, { hideNativeSubtitles })
+    attachScheduler(adapter, true)
+    vi.spyOn((adapter as any).starter, "startTranslation").mockResolvedValue(true)
+
+    await adapter.handleSourceTrackChanged()
+
+    expect(hideNativeSubtitles.mock.invocationCallOrder[0]).toBeGreaterThan(
+      subtitlesFetcher.cleanup.mock.invocationCallOrder[0]!,
+    )
+  })
+
+  it("keeps native captions visible across track changes when requested", async () => {
+    const config = subtitlesStore.get(configAtom)
+    subtitlesStore.set(configAtom, {
+      ...config,
+      videoSubtitles: { ...config.videoSubtitles, hideNativeCaptions: false },
+    })
+    try {
+      const { adapter, subtitlesFetcher } = createAdapter([{ text: "hello", start: 0, end: 500 }])
+      const hideNativeSubtitles = vi.fn<() => void>()
+      Object.assign(subtitlesFetcher, { hideNativeSubtitles })
+      attachScheduler(adapter, true)
+      vi.spyOn((adapter as any).starter, "startTranslation").mockResolvedValue(true)
+
+      await adapter.handleSourceTrackChanged()
+
+      expect(subtitlesFetcher.cleanup).toHaveBeenCalledOnce()
+      expect(hideNativeSubtitles).not.toHaveBeenCalled()
+    } finally {
+      subtitlesStore.set(configAtom, config)
+    }
+  })
 
   it("ignores source track changes when translation is disabled", async () => {
     const { adapter, subtitlesFetcher } = createAdapter([{ text: "hello", start: 0, end: 500 }])

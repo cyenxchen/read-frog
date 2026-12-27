@@ -144,6 +144,7 @@ export default defineBackground({
         },
         startFollowUp: startChatFollowUp,
         onFollowUpSent: ({ card }, shown) => {
+          if (!card) return
           void captureSidePanelEventInBackground({
             event: "chat_follow_up_sent",
             properties: {
