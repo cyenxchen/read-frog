@@ -15,6 +15,7 @@ import { afterEach, expect, it, vi } from "vitest"
 import { SaveNoteButton } from "@/components/custom-action/save-note-button"
 import { useHostedAiStatus } from "@/components/llm-providers/use-hosted-ai-status"
 import { useNoteSuggestion } from "@/components/note-suggestion/use-note-suggestion"
+import { openDestination } from "@/entrypoints/content-runtime/selection/save-words/destinations"
 import { buildAiConfigHelperPrompt } from "@/entrypoints/options/pages/custom-actions/action-config-form/ai-config-helper-prompt"
 import {
   currentVideoIdAtom,
@@ -27,7 +28,7 @@ import { SubtitlesSidebarItem } from "@/entrypoints/subtitles.content/ui/subtitl
 import { configAtom } from "@/utils/atoms/config"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
 import { DEFAULT_PROVIDER_CONFIG } from "@/utils/constants/providers"
-import { getSelectionToolbarActions } from "@/utils/custom-actions"
+import { getBuiltInDictionaryAction, getSelectionToolbarActions } from "@/utils/custom-actions"
 import { getGuideDictionaryNotebaseState } from "@/utils/guide/dictionary-notebase"
 
 const { stream, hostedQuery, toast } = vi.hoisted(() => ({
@@ -232,3 +233,18 @@ it.each(["en", "zh-CN"] as const)(
     expect(prompt).toContain("### Streaming, errors and limits")
   },
 )
+
+it("blocks page word saves to account destinations before reading a session", async () => {
+  const store = createStore()
+  store.set(configAtom, structuredClone(DEFAULT_CONFIG))
+  const action = getBuiltInDictionaryAction(DEFAULT_CONFIG.selectionToolbar)
+  for (const saveDestination of ["notebase", "maimemo"] as const) {
+    await expect(
+      openDestination(store, {
+        ...action,
+        saveDestination,
+        maimemo: { enabled: true, notepadId: "np", notepadTitle: "Words" },
+      }),
+    ).rejects.toMatchObject({ status: "blocked", reason: "precheck" })
+  }
+})

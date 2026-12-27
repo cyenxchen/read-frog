@@ -7,6 +7,7 @@ import type { SubtitlesSource } from "@/utils/constants/subtitles"
 import type { SubtitlesFetcher } from "@/utils/subtitles/fetchers/types"
 import { SUBTITLES_SOURCE } from "@/utils/constants/subtitles"
 import { sourceTrackAtom, subtitlesSourceAtom, subtitlesStore, translatedTrackAtom } from "../atoms"
+import { keepsNativeCaptions } from "./native-captions-setting"
 import { getLoadingMessage } from "./subtitles-starter"
 
 export type SubtitlesFetcherFactories = {
@@ -236,6 +237,8 @@ export class SubtitlesSwitch {
     this.session.clearRuntimeSession()
     this.sourceCache.clearSourceCache()
     this.fetcher.cleanup()
+    // Cleanup hands back the captions a fetcher hides itself, as a text-track one does.
+    if (!keepsNativeCaptions()) this.fetcher.hideNativeSubtitles?.()
     scheduler.reset()
     scheduler.setState("loading")
 
