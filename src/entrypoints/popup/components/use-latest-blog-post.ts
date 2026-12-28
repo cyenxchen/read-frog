@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { env } from "@/env"
 import { useLatestBlogPostQuery } from "@/hooks/use-latest-blog-post-query"
-import { isHiddenAccountPost } from "@/utils/account-features/ui-policy"
 import { getLastViewedBlogDate, hasNewBlogPost, saveLastViewedBlogDate } from "@/utils/blog"
 import { openInNewTab } from "@/utils/navigation"
 
@@ -46,11 +45,8 @@ export function useLatestBlogPost() {
       }
     })
 
-  const visiblePost = isHiddenAccountPost(latestBlogPost) ? null : latestBlogPost
-
   const open = async () => {
-    const candidate = latestBlogPost === undefined ? await waitForPost() : latestBlogPost
-    const post = isHiddenAccountPost(candidate) ? null : candidate
+    const post = latestBlogPost === undefined ? await waitForPost() : latestBlogPost
     if (post) {
       await saveLastViewedBlogDate(post.date)
       await queryClient.invalidateQueries({ queryKey: ["last-viewed-blog-date"] })
@@ -61,7 +57,7 @@ export function useLatestBlogPost() {
   }
 
   return {
-    hasNewPost: hasNewBlogPost(lastViewedDate ?? null, visiblePost?.date ?? null),
+    hasNewPost: hasNewBlogPost(lastViewedDate ?? null, latestBlogPost?.date ?? null),
     open,
   }
 }

@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/base-ui/dropdown-menu"
 import { env } from "@/env"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { SUPPORT_EMAIL } from "@/utils/constants/app"
 import { buildFeaturebasePortalUrl } from "@/utils/featurebase"
@@ -34,6 +35,7 @@ import { useLatestBlogPost } from "./use-latest-blog-post"
 const DISCORD_INVITE_URL = "https://discord.gg/ej45e3PezJ"
 const GITHUB_REPO_URL = "https://github.com/mengxi-ream/read-frog"
 const WECHAT_QR_URL = `${GITHUB_REPO_URL}/blob/main/assets/wechat-account.jpg`
+const useWhatsNew = ACCOUNT_FEATURES_ENABLED ? useLatestBlogPost : () => null
 
 function openExternal(url: string) {
   void openInNewTab(url)
@@ -44,15 +46,10 @@ function NewPostDot({ className }: { className?: string }) {
   return <span className={cn("size-1.5 shrink-0 rounded-full bg-accent", className)} />
 }
 
-/**
- * Grouped the same way as the options page it mirrors: what to read or reach us through
- * under Help, and where to find the other users under Community. "What's New" leads Help, and
- * a new blog post puts a dot on it and on the menu's trigger.
- */
 export function MoreMenu() {
   const uiLanguage = useAtomValue(configFieldsAtomMap.uiLanguage)
   const locale = resolveUiLocale(uiLanguage)
-  const latestBlogPost = useLatestBlogPost()
+  const latestBlogPost = useWhatsNew()
   const reviewUrl = getReviewUrl("popup")
 
   return (
@@ -67,7 +64,7 @@ export function MoreMenu() {
       >
         <IconDots className="size-4" />
         <span className="text-[13px] font-medium">{i18n.t("popup.more.title")}</span>
-        {latestBlogPost.hasNewPost && (
+        {latestBlogPost?.hasNewPost && (
           <>
             <NewPostDot />
             <span className="sr-only">{i18n.t("popup.blog.notification")}</span>
@@ -78,11 +75,13 @@ export function MoreMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>{i18n.t("popup.more.help")}</DropdownMenuLabel>
 
-          <DropdownMenuItem onClick={() => void latestBlogPost.open()} className="cursor-pointer">
-            <IconRss className="size-4" />
-            {i18n.t("options.whatsNew.title")}
-            {latestBlogPost.hasNewPost && <NewPostDot className="ml-auto" />}
-          </DropdownMenuItem>
+          {latestBlogPost && (
+            <DropdownMenuItem onClick={() => void latestBlogPost.open()} className="cursor-pointer">
+              <IconRss className="size-4" />
+              {i18n.t("options.whatsNew.title")}
+              {latestBlogPost.hasNewPost && <NewPostDot className="ml-auto" />}
+            </DropdownMenuItem>
+          )}
 
           <DropdownMenuItem
             // The docs site picks its own locale from the browser.

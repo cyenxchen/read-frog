@@ -4,7 +4,6 @@ import { useAtomValue } from "jotai"
 import { useState } from "react"
 import { useAccountAudience } from "@/components/user-account-menu/shared"
 import { env } from "@/env"
-import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { getBlogLocaleFromUILanguage, getLatestBlogDate } from "@/utils/blog"
 import { version } from "../../package.json"
@@ -14,10 +13,8 @@ import { version } from "../../package.json"
  * whenever the tab is shown again. Holding the last settled audience keeps the post on screen
  * then, instead of taking it away and bringing it back.
  */
-const useBlogAudience = ACCOUNT_FEATURES_ENABLED ? useAccountAudience : () => null
-
 function useSettledAudience(): AccountAudience | null | undefined {
-  const audience = useBlogAudience()
+  const audience = useAccountAudience()
   const [settled, setSettled] = useState(audience)
   if (audience !== undefined && audience !== settled) setSettled(audience)
   return audience === undefined ? settled : audience

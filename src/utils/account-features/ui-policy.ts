@@ -60,10 +60,6 @@ export function isHiddenForkSearchItem({
   )
 }
 
-export function isHiddenAccountPost(post: { type?: string } | null | undefined): boolean {
-  return !ACCOUNT_FEATURES_ENABLED && post?.type === "promotion"
-}
-
 export const MISSING_SUBTITLES_MESSAGE_KEY = ACCOUNT_FEATURES_ENABLED
   ? "subtitles.sidebar.needsSubtitles"
   : "subtitles.errors.noSubtitlesFound"

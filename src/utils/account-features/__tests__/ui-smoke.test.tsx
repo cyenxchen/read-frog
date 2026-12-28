@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createStore, Provider } from "jotai"
 import { MemoryRouter } from "react-router"
 import { afterEach, expect, it, vi } from "vitest"
@@ -11,7 +11,6 @@ import { AppSidebar } from "@/entrypoints/options/app-sidebar"
 import { ReadAndTranslateNav } from "@/entrypoints/options/app-sidebar/read-and-translate-nav"
 import { SettingsNav } from "@/entrypoints/options/app-sidebar/settings-nav"
 import { ToolsNav } from "@/entrypoints/options/app-sidebar/tools-nav"
-import { WhatsNewFooter } from "@/entrypoints/options/app-sidebar/whats-new-footer"
 import { commandPaletteOpenAtom } from "@/entrypoints/options/command-palette/atoms"
 import { SEARCH_ITEMS } from "@/entrypoints/options/command-palette/search-items"
 import { SettingsSearch } from "@/entrypoints/options/command-palette/settings-search"
@@ -31,7 +30,7 @@ import { MoreMenu } from "@/entrypoints/popup/components/more-menu"
 import { SidePanelRail } from "@/entrypoints/sidepanel/components/rail"
 import { SIDE_PANEL_TOOLS } from "@/entrypoints/sidepanel/tools"
 import { configAtom } from "@/utils/atoms/config"
-import { getLastViewedBlogDate, saveLastViewedBlogDate } from "@/utils/blog"
+import * as blog from "@/utils/blog"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
 import { CUSTOM_ACTION_NOTEBASE_SECTION_ID } from "@/utils/navigation"
 
@@ -153,7 +152,7 @@ vi.mock("@/entrypoints/content-runtime/side/components/floating-button", () => (
 }))
 
 const clients: QueryClient[] = []
-function mount(element: ReactNode, type = "update") {
+function mount(element: ReactNode, cachedPostType?: string) {
   const store = createStore()
   store.set(configAtom, {
     ...structuredClone(DEFAULT_CONFIG),
@@ -165,13 +164,15 @@ function mount(element: ReactNode, type = "update") {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   clients.push(client)
-  client.setQueryData(["last-viewed-blog-date"], null)
-  client.setQueryData(["latest-blog-post", "en", null], {
-    type,
-    title: "Ordinary update",
-    url: "/blog/update",
-    date: new Date("2026-11-13T00:00:00Z"),
-  })
+  if (cachedPostType) {
+    client.setQueryData(["last-viewed-blog-date"], null)
+    client.setQueryData(["latest-blog-post", "en", null], {
+      type: cachedPostType,
+      title: "Ordinary update",
+      url: "/blog/update",
+      date: new Date("2026-11-13T00:00:00Z"),
+    })
+  }
   return render(
     <QueryClientProvider client={client}>
       <Provider store={store}>
@@ -182,6 +183,7 @@ function mount(element: ReactNode, type = "update") {
 }
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   clients.splice(0).forEach((client) => client.clear())
 })
 
@@ -421,35 +423,34 @@ it("hides the PDF options page, search entries and PDF viewer button", () => {
     Reflect.deleteProperty(document, "contentType")
   }
 })
-it.each(["update", "announcement"])("ordinary %s posts still appear in both surfaces", (type) => {
-  mount(
-    <>
-      <WhatsNewFooter />
-      <MoreMenu />
-    </>,
-    type,
-  )
-  expect(screen.getByText("options.whatsNew.title")).toBeInTheDocument()
-  expect(screen.getByText("popup.blog.notification")).toBeInTheDocument()
-})
-it("promotional posts disappear from the footer and popup notification", () => {
-  mount(
-    <>
-      <WhatsNewFooter />
-      <MoreMenu />
-    </>,
-    "promotion",
-  )
-  expect(screen.queryByText("options.whatsNew.title")).not.toBeInTheDocument()
-  expect(screen.queryByText("popup.blog.notification")).not.toBeInTheDocument()
-})
-
-it("marks a promotional post read without rendering its footer", async () => {
+it("hides What's New from the sidebar and popup even with a cached update", async () => {
   vi.spyOn(browser.i18n, "getUILanguage").mockReturnValue("en")
-  await saveLastViewedBlogDate(new Date("2026-01-01T00:00:00Z"))
-  const { container } = mount(<WhatsNewFooter />, "promotion")
-  await waitFor(async () => {
-    expect(await getLastViewedBlogDate()).toEqual(new Date("2026-11-13T00:00:00Z"))
-  })
-  expect(container).toBeEmptyDOMElement()
+  mount(
+    <>
+      <AppSidebar />
+      <MoreMenu />
+    </>,
+    "update",
+  )
+  expect.soft(screen.queryByText("options.whatsNew.title")).not.toBeInTheDocument()
+  expect.soft(screen.queryByText("Ordinary update")).not.toBeInTheDocument()
+  expect.soft(screen.queryByText("popup.blog.notification")).not.toBeInTheDocument()
+
+  const trigger = screen.getByRole("button", { name: /popup\.more\.title/ })
+  fireEvent.pointerDown(trigger)
+  fireEvent.click(trigger)
+  expect(await screen.findByRole("menuitem", { name: "popup.more.tutorial" })).toBeInTheDocument()
+  expect(screen.queryByRole("menuitem", { name: "options.whatsNew.title" })).not.toBeInTheDocument()
+})
+it("does not fetch the official blog or read its notification state on a cold start", () => {
+  const fetchPost = vi.spyOn(blog, "getLatestBlogDate").mockResolvedValue(null)
+  const readDate = vi.spyOn(blog, "getLastViewedBlogDate").mockResolvedValue(null)
+  mount(
+    <>
+      <AppSidebar />
+      <MoreMenu />
+    </>,
+  )
+  expect(fetchPost).not.toHaveBeenCalled()
+  expect(readDate).not.toHaveBeenCalled()
 })

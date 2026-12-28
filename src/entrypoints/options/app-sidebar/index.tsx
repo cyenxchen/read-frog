@@ -51,9 +51,11 @@ export function AppSidebar() {
         <SettingsNav />
         {ACCOUNT_FEATURES_ENABLED && <ProductNav />}
       </SidebarContent>
-      <SidebarFooter className="transition-all group-data-[state=expanded]:px-2">
-        <WhatsNewFooter />
-      </SidebarFooter>
+      {ACCOUNT_FEATURES_ENABLED && (
+        <SidebarFooter className="transition-all group-data-[state=expanded]:px-2">
+          <WhatsNewFooter />
+        </SidebarFooter>
+      )}
       <CollapseToggle />
     </Sidebar>
   )

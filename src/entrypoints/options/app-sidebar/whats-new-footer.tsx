@@ -16,8 +16,6 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { useResolvedAccountPlan } from "@/components/user-account-menu/shared"
 import { env } from "@/env"
 import { useLatestBlogPostQuery } from "@/hooks/use-latest-blog-post-query"
-import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
-import { isHiddenAccountPost } from "@/utils/account-features/ui-policy" // fork:account-off
 import {
   buildBilibiliEmbedUrl,
   getLastViewedBlogDate,
@@ -27,16 +25,13 @@ import {
 import { i18n } from "@/utils/i18n"
 import { useGiftDialogHoldsWhatsNew } from "../pages/gift/use-gift-status"
 
-const useBlogPlan = ACCOUNT_FEATURES_ENABLED ? useResolvedAccountPlan : () => null
-const useGiftHold = ACCOUNT_FEATURES_ENABLED ? useGiftDialogHoldsWhatsNew : () => false
-
 export function WhatsNewFooter() {
   const queryClient = useQueryClient()
   // The post the card is open on, not a boolean: when the plan changes, a different post
   // starts closed and has to pass the checks below to open by itself.
   const [openPostKey, setOpenPostKey] = useState<string | null>(null)
-  const plan = useBlogPlan()
-  const giftDialogHolds = useGiftHold()
+  const plan = useResolvedAccountPlan()
+  const giftDialogHolds = useGiftDialogHoldsWhatsNew()
 
   const { data: lastViewedDate, isFetched: isLastViewedDateFetched } = useQuery({
     queryKey: ["last-viewed-blog-date"],
@@ -114,8 +109,7 @@ export function WhatsNewFooter() {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the dependencies are re-run triggers, not values the effect body reads
   }, [isLastViewedDateFetched, lastViewedDateTimestamp, latestBlogPostKey, open])
 
-  if (!latestBlogPost || isHiddenAccountPost(latestBlogPost)) {
-    // fork:account-off
+  if (!latestBlogPost) {
     return null
   }
 
