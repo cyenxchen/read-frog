@@ -1,28 +1,43 @@
 import type { SubtitlesProvidersAdapter } from "../../adapter/subtitles-providers-adapter"
-import { subtitlesStore, subtitlesVisibleAtom } from "../../atoms"
+import { atom } from "jotai"
+import {
+  SUBTITLES_SOURCE,
+  YOUTUBE_CAPTIONS_BUTTON_SELECTOR,
+  YOUTUBE_EMBED_CAPTIONS_BUTTON_SELECTOR,
+  YOUTUBE_TOGGLE_CAPTIONS_EVENT,
+} from "@/utils/constants/subtitles"
+import { getYoutubeVideoId } from "@/utils/subtitles/video-id"
+import {
+  adPlayingAtom,
+  currentVideoIdAtom,
+  sourceTrackAtom,
+  subtitlesSourceAtom,
+  subtitlesStore,
+  subtitlesVisibleAtom,
+} from "../../atoms"
 import { isCaptionsKey } from "../captions-key"
 
-const CAPTIONS_BUTTON_SELECTOR = ".ytp-subtitles-button"
-// Embeds draw their controls beside the player instead of inside it.
-const EMBED_CAPTIONS_BUTTON_SELECTOR = ".ytmClosedCaptioningButtonButton"
 const PRESSED_ATTRIBUTE = "aria-pressed"
 const PRESS_SETTLE_TIMEOUT_MS = 1000
 
 type CaptionsSyncAdapter = Pick<SubtitlesProvidersAdapter, "toggleSubtitlesManually">
 
-/**
- * Turns our subtitles on and off with YouTube's own CC button and its `C` key.
- *
- * Only the reader's own press counts. The button also changes when the player opens a video with
- * remembered captions, and when our fetcher turns captions on to be given a track, so watching
- * `aria-pressed` all the time would start or stop subtitles nobody asked for.
- */
+// Visibility alone includes player setup and failed loads. A transcript alone has no overlay.
+const captionsStateAtom = atom((get) => {
+  if (!get(subtitlesVisibleAtom) || get(subtitlesSourceAtom) !== SUBTITLES_SOURCE.NATIVE) {
+    return "off"
+  }
+  return get(adPlayingAtom) || get(sourceTrackAtom).length === 0 ? "waiting" : "ready"
+})
+
 export function syncWithYoutubeCaptionsButton(
   adapter: CaptionsSyncAdapter,
   playerContainerSelector: string,
 ): () => void {
   let stopWaiting: (() => void) | null = null
+  let turnedOn: HTMLElement | null = null
 
+  // YouTube also changes CC for remembered preferences and our fetcher. Only follow a user press.
   const followNextChange = (button: Element) => {
     stopWaiting?.()
     const before = button.getAttribute(PRESSED_ATTRIBUTE)
@@ -50,8 +65,48 @@ export function syncWithYoutubeCaptionsButton(
   }
 
   const findButton = () =>
-    document.querySelector(`${playerContainerSelector} ${CAPTIONS_BUTTON_SELECTOR}`) ??
-    document.querySelector(EMBED_CAPTIONS_BUTTON_SELECTOR)
+    document.querySelector<HTMLElement>(
+      `${playerContainerSelector} ${YOUTUBE_CAPTIONS_BUTTON_SELECTOR}`,
+    ) ?? document.querySelector<HTMLElement>(YOUTUBE_EMBED_CAPTIONS_BUTTON_SELECTOR)
+
+  const currentButton = () => {
+    if (
+      subtitlesStore.get(adPlayingAtom) ||
+      subtitlesStore.get(currentVideoIdAtom) !== getYoutubeVideoId()
+    ) {
+      return null
+    }
+    const button = findButton()
+    return button?.matches(':disabled, [aria-disabled="true"]') ? null : button
+  }
+
+  const toggleForThisVideo = (button: HTMLElement) => {
+    stopWaiting?.()
+    // Dispatch synchronously on the button so the page script acts on the same player we checked.
+    button.dispatchEvent(new Event(YOUTUBE_TOGGLE_CAPTIONS_EVENT, { bubbles: true }))
+  }
+
+  const restoreButton = () => {
+    const button = turnedOn
+    turnedOn = null
+    if (button && button === currentButton() && button.getAttribute(PRESSED_ATTRIBUTE) === "true") {
+      toggleForThisVideo(button)
+    }
+  }
+
+  const syncButton = () => {
+    const state = subtitlesStore.get(captionsStateAtom)
+    if (state === "off") restoreButton()
+    if (state !== "ready") return
+
+    const button = currentButton()
+    if (button?.getAttribute(PRESSED_ATTRIBUTE) !== "false") return
+
+    turnedOn = button
+    toggleForThisVideo(button)
+  }
+  const unsubscribe = subtitlesStore.sub(captionsStateAtom, syncButton)
+  syncButton()
 
   const onClick = (event: MouseEvent) => {
     if (!event.isTrusted) return
@@ -73,6 +128,8 @@ export function syncWithYoutubeCaptionsButton(
 
   return () => {
     stopWaiting?.()
+    unsubscribe()
+    restoreButton()
     window.removeEventListener("click", onClick, true)
     window.removeEventListener("keydown", onKeyDown, true)
   }

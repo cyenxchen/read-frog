@@ -10,6 +10,9 @@ import {
   TURN_OFF_SUBTITLES_RESPONSE_TYPE,
   WAIT_TIMEDTEXT_REQUEST_TYPE,
   WAIT_TIMEDTEXT_RESPONSE_TYPE,
+  YOUTUBE_CAPTIONS_BUTTON_SELECTOR,
+  YOUTUBE_EMBED_CAPTIONS_BUTTON_SELECTOR,
+  YOUTUBE_TOGGLE_CAPTIONS_EVENT,
 } from "@/utils/constants/subtitles"
 import {
   getCachedTimedtextUrl,
@@ -36,7 +39,7 @@ interface YouTubePlayer extends HTMLElement {
   getPlayerState?: () => number
   getWebPlayerContextConfig?: () => any
   getOption?: (module: string, option: string) => any
-  toggleSubtitles?: () => void
+  toggleSubtitles?: (remember?: boolean) => void
 }
 
 declare global {
@@ -110,6 +113,7 @@ export function injectPlayerApi(): void {
 
   setupTimedtextObserver()
   window.addEventListener("message", handleMessage)
+  window.addEventListener(YOUTUBE_TOGGLE_CAPTIONS_EVENT, toggleCaptionsForThisVideo)
 }
 
 function handleMessage(event: MessageEvent): void {
@@ -137,7 +141,7 @@ function handleMessage(event: MessageEvent): void {
 
   if (event.data?.type === ENSURE_SUBTITLES_REQUEST_TYPE) {
     const { requestId, videoId } = event.data
-    const stickyCaptions = readStickyCaptions()
+    const stickyCaptions = readCaptionPreference(STICKY_CAPTIONS_KEY)
     const turnedOn = ensureSubtitlesEnabled(videoId)
     window.postMessage(
       {
@@ -161,25 +165,22 @@ function handleMessage(event: MessageEvent): void {
   }
 }
 
-/**
- * Where the player keeps whether the reader last turned captions on or off,
- * for the next video. Unset, YouTube decides by the video, as for one in
- * another language than the reader's.
- */
+// When unset, YouTube decides whether to start with captions on for each video.
 const STICKY_CAPTIONS_KEY = "yt-player-sticky-caption"
+const CAPTION_PERSISTENCE_KEY = "yt-player-caption-persistence"
 
-function readStickyCaptions(): string | null {
+function readCaptionPreference(key: string): string | null {
   try {
-    return localStorage.getItem(STICKY_CAPTIONS_KEY)
+    return localStorage.getItem(key)
   } catch {
     return null
   }
 }
 
-function writeStickyCaptions(value: string | null): void {
+function writeCaptionPreference(key: string, value: string | null): void {
   try {
-    if (value === null) localStorage.removeItem(STICKY_CAPTIONS_KEY)
-    else localStorage.setItem(STICKY_CAPTIONS_KEY, value)
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
   } catch {}
 }
 
@@ -232,19 +233,40 @@ function getPlayerData(request: PlayerDataRequest): PlayerDataResponse {
 }
 
 /** Presses or releases the player's CC button, the way the player itself would. */
-function toggleSubtitles(player: YouTubePlayer | null, button: Element): void {
+function toggleSubtitles(player: YouTubePlayer | null, button: Element, remember?: boolean): void {
   if (player?.toggleSubtitles) {
-    player.toggleSubtitles()
+    player.toggleSubtitles(remember)
   } else if (button instanceof HTMLElement) {
     button.click()
+  }
+}
+
+function toggleCaptionsForThisVideo({ target }: Event) {
+  if (!(target instanceof HTMLElement)) return
+  const embed = target.matches(YOUTUBE_EMBED_CAPTIONS_BUTTON_SELECTOR)
+  if (!embed && !target.matches(YOUTUBE_CAPTIONS_BUTTON_SELECTOR)) return
+
+  const player = embed
+    ? document.querySelector<YouTubePlayer>("#movie_player")
+    : target.closest<YouTubePlayer>(".html5-video-player")
+  const preferences = [STICKY_CAPTIONS_KEY, CAPTION_PERSISTENCE_KEY].map(
+    (key) => [key, readCaptionPreference(key)] as const,
+  )
+  // A user press saves the choice again when the track loads. Even a temporary toggle can save it on exit.
+  try {
+    toggleSubtitles(player, target, false)
+  } finally {
+    for (const [key, value] of preferences) {
+      if (readCaptionPreference(key) !== value) writeCaptionPreference(key, value)
+    }
   }
 }
 
 function findSubtitlesButton(player: YouTubePlayer | null): Element | null {
   // Every player carries its own CC button, and the preview's may be pressed when ours is not.
   return (
-    player?.querySelector(".ytp-subtitles-button") ??
-    document.querySelector(".ytp-subtitles-button")
+    player?.querySelector(YOUTUBE_CAPTIONS_BUTTON_SELECTOR) ??
+    document.querySelector(YOUTUBE_CAPTIONS_BUTTON_SELECTOR)
   )
 }
 
@@ -272,7 +294,7 @@ function turnOffSubtitles(videoId: string | undefined, stickyCaptions: unknown):
 
   toggleSubtitles(player, button)
   if (typeof stickyCaptions === "string" || stickyCaptions === null) {
-    writeStickyCaptions(stickyCaptions)
+    writeCaptionPreference(STICKY_CAPTIONS_KEY, stickyCaptions)
   }
 }
 

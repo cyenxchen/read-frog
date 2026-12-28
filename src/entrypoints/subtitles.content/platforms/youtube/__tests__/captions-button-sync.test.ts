@@ -1,9 +1,21 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { subtitlesStore, subtitlesVisibleAtom } from "../../../atoms"
+// @vitest-environment-options { "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { injectPlayerApi } from "@/entrypoints/interceptor.content/inject-player-api"
+import { SUBTITLES_SOURCE } from "@/utils/constants/subtitles"
+import {
+  adPlayingAtom,
+  currentVideoIdAtom,
+  sourceTrackAtom,
+  subtitlesSourceAtom,
+  subtitlesStore,
+  subtitlesVisibleAtom,
+} from "../../../atoms"
 import { syncWithYoutubeCaptionsButton } from "../captions-button-sync"
 
 const toggle = vi.fn<(enabled: boolean) => void>()
+const track = [{ start: 0, end: 5000, text: "Hello" }]
+const STICKY = "yt-player-sticky-caption"
 
 type Listeners = Record<string, (event: any) => void>
 
@@ -11,11 +23,21 @@ let listeners: Listeners
 let stop: () => void
 
 function captionsButton(player = "#movie_player") {
-  return document.querySelector(`${player} .ytp-subtitles-button`)!
+  return document.querySelector<HTMLButtonElement>(`${player} .ytp-subtitles-button`)!
 }
 
 function setPressed(pressed: boolean, player?: string) {
   captionsButton(player).setAttribute("aria-pressed", String(pressed))
+}
+
+function connectPlayer(button = captionsButton()) {
+  const press = vi.fn<() => void>(() => {
+    const pressed = String(button.getAttribute("aria-pressed") !== "true")
+    button.setAttribute("aria-pressed", pressed)
+    localStorage.setItem(STICKY, pressed)
+  })
+  button.addEventListener("click", press)
+  return press
 }
 
 // jsdom cannot dispatch a trusted event, so the listeners are called with one.
@@ -28,15 +50,22 @@ function pressKey(init: Partial<KeyboardEvent> = {}) {
 }
 
 describe("syncWithYoutubeCaptionsButton", () => {
+  beforeAll(injectPlayerApi)
+
   beforeEach(() => {
     vi.useFakeTimers()
     toggle.mockReset()
+    window.history.replaceState({}, "", "/watch?v=aqz-KE-bpKQ")
+    subtitlesStore.set(currentVideoIdAtom, "aqz-KE-bpKQ")
+    subtitlesStore.set(adPlayingAtom, false)
+    subtitlesStore.set(subtitlesSourceAtom, SUBTITLES_SOURCE.NATIVE)
     subtitlesStore.set(subtitlesVisibleAtom, false)
+    subtitlesStore.set(sourceTrackAtom, [])
     document.body.innerHTML = `
       <div id="inline-preview-player">
         <button class="ytp-subtitles-button" aria-pressed="false"></button>
       </div>
-      <div id="movie_player">
+      <div id="movie_player" class="html5-video-player">
         <button class="ytp-subtitles-button" aria-pressed="false"><svg></svg></button>
         <button class="ytp-settings-button"></button>
       </div>
@@ -50,8 +79,143 @@ describe("syncWithYoutubeCaptionsButton", () => {
 
   afterEach(() => {
     stop()
+    localStorage.removeItem(STICKY)
+    localStorage.removeItem("yt-player-caption-persistence")
     vi.restoreAllMocks()
     vi.useRealTimers()
+  })
+
+  it("lights up CC when Read Frog displays a track loaded with YouTube captions off", async () => {
+    const button = captionsButton()
+    connectPlayer(button)
+    connectPlayer(captionsButton("#inline-preview-player"))
+
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(button.getAttribute("aria-pressed")).toBe("true")
+    expect(captionsButton("#inline-preview-player").getAttribute("aria-pressed")).toBe("false")
+    expect(toggle).not.toHaveBeenCalled()
+  })
+
+  it("mirrors a cached track only while displayed and preserves YouTube's preference", () => {
+    const press = connectPlayer()
+    subtitlesStore.set(sourceTrackAtom, track)
+    expect(press).not.toHaveBeenCalled()
+
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    expect(captionsButton().getAttribute("aria-pressed")).toBe("true")
+    expect(localStorage.getItem(STICKY)).toBeNull()
+
+    localStorage.setItem(STICKY, "chosen in another tab")
+    subtitlesStore.set(subtitlesVisibleAtom, false)
+    expect(captionsButton().getAttribute("aria-pressed")).toBe("false")
+    expect(localStorage.getItem(STICKY)).toBe("chosen in another tab")
+    expect(press).toHaveBeenCalledTimes(2)
+  })
+
+  it("keeps the current player's persistent CC choice even after the track finishes loading", async () => {
+    const key = "yt-player-caption-persistence"
+    const button = captionsButton()
+    const toggleSubtitles = (remember: boolean) => {
+      const on = button.getAttribute("aria-pressed") !== "true"
+      setPressed(on)
+      if (!on || remember) localStorage.setItem(key, String(on))
+      // A user-initiated start writes the preference again when the track arrives.
+      if (on && remember) void Promise.resolve().then(() => localStorage.setItem(key, "true"))
+    }
+    Object.assign(document.getElementById("movie_player")!, { toggleSubtitles })
+    button.addEventListener("click", () => toggleSubtitles(true))
+    localStorage.setItem(key, "previous choice")
+
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    await Promise.resolve()
+    expect(button.getAttribute("aria-pressed")).toBe("true")
+    expect(localStorage.getItem(key)).toBe("previous choice")
+
+    subtitlesStore.set(subtitlesVisibleAtom, false)
+    expect(button.getAttribute("aria-pressed")).toBe("false")
+    expect(localStorage.getItem(key)).toBe("previous choice")
+  })
+
+  it("leaves captions the reader already had on alone", () => {
+    const press = connectPlayer()
+    setPressed(true)
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    subtitlesStore.set(subtitlesVisibleAtom, false)
+
+    expect(press).not.toHaveBeenCalled()
+    expect(captionsButton().getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("does not press CC during setup, an empty load or an AI-only track", () => {
+    const press = connectPlayer()
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(subtitlesVisibleAtom, false)
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(subtitlesSourceAtom, SUBTITLES_SOURCE.AI)
+    subtitlesStore.set(sourceTrackAtom, track)
+
+    expect(press).not.toHaveBeenCalled()
+  })
+
+  it("respects a disabled captions button", () => {
+    const press = connectPlayer()
+    captionsButton().setAttribute("aria-disabled", "true")
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    expect(press).not.toHaveBeenCalled()
+  })
+
+  it("waits out an ad and does not toggle again on a track refresh", () => {
+    const press = connectPlayer()
+    subtitlesStore.set(adPlayingAtom, true)
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    expect(press).not.toHaveBeenCalled()
+
+    subtitlesStore.set(adPlayingAtom, false)
+    subtitlesStore.set(sourceTrackAtom, [])
+    subtitlesStore.set(sourceTrackAtom, [...track])
+    expect(press).toHaveBeenCalledOnce()
+  })
+
+  it("lets one C press turn both off after Read Frog turned CC on", async () => {
+    toggle.mockImplementation((enabled) => subtitlesStore.set(subtitlesVisibleAtom, enabled))
+    const press = connectPlayer()
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    pressKey()
+    setPressed(false)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(toggle.mock.calls).toEqual([[false]])
+    expect(press).toHaveBeenCalledOnce()
+    expect(captionsButton().getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("releases only the current video's button and unsubscribes on teardown", () => {
+    const press = connectPlayer()
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    stop()
+    expect(captionsButton().getAttribute("aria-pressed")).toBe("false")
+    subtitlesStore.set(subtitlesVisibleAtom, false)
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    expect(press).toHaveBeenCalledTimes(2)
+  })
+
+  it("does not turn off the next video's captions on a reused player", () => {
+    const press = connectPlayer()
+    subtitlesStore.set(subtitlesVisibleAtom, true)
+    subtitlesStore.set(sourceTrackAtom, track)
+    window.history.replaceState({}, "", "/watch?v=SfcUVFzKRBY")
+    subtitlesStore.set(subtitlesVisibleAtom, false)
+    expect(press).toHaveBeenCalledOnce()
+    expect(captionsButton().getAttribute("aria-pressed")).toBe("true")
   })
 
   it("turns subtitles on when the reader presses the button on", async () => {

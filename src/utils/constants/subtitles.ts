@@ -72,6 +72,9 @@ export const YOUTUBE_LIVE_PATH_PATTERN = /\/live\/[^/?]+/
 export const YOUTUBE_NAVIGATE_START_EVENT = "yt-navigate-start"
 export const YOUTUBE_NAVIGATE_FINISH_EVENT = "yt-navigate-finish"
 export const YOUTUBE_NATIVE_SUBTITLES_CLASS = ".ytp-caption-window-container"
+export const YOUTUBE_CAPTIONS_BUTTON_SELECTOR = ".ytp-subtitles-button"
+export const YOUTUBE_EMBED_CAPTIONS_BUTTON_SELECTOR = ".ytmClosedCaptioningButtonButton"
+export const YOUTUBE_TOGGLE_CAPTIONS_EVENT = "read-frog-toggle-youtube-captions"
 export const PLAYER_DATA_REQUEST_TYPE = "READ_FROG_GET_PLAYER_DATA"
 export const PLAYER_DATA_RESPONSE_TYPE = "READ_FROG_PLAYER_DATA"
 // The player is on the requested video but has not received its player response yet.
