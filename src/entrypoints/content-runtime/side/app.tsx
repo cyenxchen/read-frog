@@ -3,6 +3,7 @@ import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import FloatingButton from "./components/floating-button"
 import PdfViewerButton from "./components/pdf-viewer-button"
 import SiteIntro from "./components/site-intro"
+import { MangaRuntime } from "./manga/ui/manga-runtime"
 
 // Corner toasts render in the selection UI; see ../selection/app.tsx.
 // `portalContainer` is the themed wrapper, for the same reason as there.
@@ -12,6 +13,7 @@ export default function App({ portalContainer }: { portalContainer: HTMLElement 
       <FloatingButton />
       {ACCOUNT_FEATURES_ENABLED && <PdfViewerButton />}
       {ACCOUNT_FEATURES_ENABLED && <SiteIntro />}
+      {ACCOUNT_FEATURES_ENABLED && <MangaRuntime />}
     </AnchoredToastProvider>
   )
 }

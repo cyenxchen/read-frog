@@ -9,12 +9,12 @@ import { version } from "../../../package.json"
 import { AISmartContext } from "./components/ai-smart-context"
 import LanguageOptionsSelector from "./components/language-options-selector"
 import { MoreMenu } from "./components/more-menu"
+import { PaymentDueNotice } from "./components/payment-due-notice"
 import { PopupTiles } from "./components/popup-tiles"
 import ProvidersField from "./components/providers-field"
 import { SimpleModeButton } from "./components/simple-mode-button"
 import { StoreReviewPrompt } from "./components/store-review-prompt"
-import TranslateButton from "./components/translate-button"
-import TranslationModeSelector from "./components/translation-mode-selector"
+import { TranslateControls } from "./components/translate-controls"
 import { UsageRing } from "./components/usage-ring"
 
 function App() {
@@ -38,6 +38,7 @@ function App() {
             <>
               <ConfigSyncOnOpen />
               <ConfigSyncNotices />
+              <PaymentDueNotice />
             </>
           )}
           <LanguageOptionsSelector />
@@ -45,12 +46,7 @@ function App() {
           {/* Not page translation's alone: it changes subtitles, selection and input
               translation too, so it stays when simple mode turns page translation off. */}
           {ACCOUNT_FEATURES_ENABLED && <AISmartContext />}
-          {pageTranslationOn && (
-            <div className="flex w-full items-center gap-2">
-              <TranslationModeSelector />
-              <TranslateButton className="min-w-0 flex-1" />
-            </div>
-          )}
+          {pageTranslationOn && <TranslateControls />}
           <PopupTiles />
         </div>
         {/* Out of flow on purpose: the card appears on its own schedule, and letting it

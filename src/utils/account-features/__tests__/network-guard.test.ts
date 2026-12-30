@@ -11,6 +11,7 @@ const directFetch = vi.fn<typeof fetch>()
 vi.stubGlobal("fetch", directFetch)
 const { authClient, uncachedAuthFetch } = await import("@/utils/auth/auth-client")
 const { backgroundAuthClient } = await import("@/utils/auth/background-auth-client")
+const { anonymousBackgroundOrpcClient } = await import("@/utils/orpc/anonymous-background-client")
 const { backgroundOrpcClient } = await import("@/utils/orpc/background-client")
 const { orpcClient } = await import("@/utils/orpc/client")
 beforeEach(() => {
@@ -48,6 +49,14 @@ describe("account clients with the fork flag off", () => {
     ["background oRPC", backgroundOrpcClient],
   ] as const)("%s rejects before transport", async (_name, client) => {
     await expect(client.hostedAi.status({})).rejects.toThrow("Account features are disabled")
+    expect(directFetch).not.toHaveBeenCalled()
+    expect(proxyFetch).not.toHaveBeenCalled()
+  })
+
+  it("blocks anonymous experiment requests before transport", async () => {
+    await expect(
+      anonymousBackgroundOrpcClient.extensionExperiment.status(undefined),
+    ).rejects.toThrow("Account features are disabled")
     expect(directFetch).not.toHaveBeenCalled()
     expect(proxyFetch).not.toHaveBeenCalled()
   })

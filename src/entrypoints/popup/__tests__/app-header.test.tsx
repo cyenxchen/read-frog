@@ -34,11 +34,11 @@ vi.mock("@/components/config-sync/config-sync-notices", () => ({
 vi.mock("../components/ai-smart-context", () => ({ AISmartContext: stub("ai-smart-context") }))
 vi.mock("../components/language-options-selector", () => ({ default: stub("languages") }))
 vi.mock("../components/more-menu", () => ({ MoreMenu: () => null }))
+vi.mock("../components/payment-due-notice", () => ({ PaymentDueNotice: stub("payment-due") }))
 vi.mock("../components/popup-tiles", () => ({ PopupTiles: stub("tiles") }))
 vi.mock("../components/providers-field", () => ({ default: stub("providers") }))
 vi.mock("../components/store-review-prompt", () => ({ StoreReviewPrompt: () => null }))
-vi.mock("../components/translate-button", () => ({ default: stub("translate") }))
-vi.mock("../components/translation-mode-selector", () => ({ default: stub("mode") }))
+vi.mock("../components/translate-controls", () => ({ TranslateControls: stub("translate") }))
 
 /** The header's right-hand buttons, left to right. */
 function headerButtons() {
@@ -65,6 +65,9 @@ describe("popup header", () => {
     expect(screen.queryByTestId("translation-hub")).not.toBeInTheDocument()
     expect(screen.queryByTestId("account")).not.toBeInTheDocument()
     expect(screen.queryByTestId("ai-smart-context")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("payment-due")).not.toBeInTheDocument()
+    expect(screen.getByTestId("translate")).toBeInTheDocument()
+    expect(screen.getByTestId("providers")).toBeInTheDocument()
     expect(headerButtons()).toEqual(["simple-mode"])
   })
 })

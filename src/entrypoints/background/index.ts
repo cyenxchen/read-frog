@@ -47,11 +47,13 @@ import { setupIframeInjection } from "./iframe-injection"
 import { createInPagePanels, setupInPagePanelMessageHandler } from "./in-page-panel"
 import { setupInPagePopupMessageHandler } from "./in-page-popup"
 import { setupLLMGenerateTextMessageHandlers } from "./llm-generate-text"
+import { dispatchMangaPort, setupMangaHandlers } from "./manga"
 import { initMockData } from "./mock-data"
 import { newUserGuide } from "./new-user-guide"
 import { setupNotebasePendingSaveProcessor } from "./notebase-pending-save"
 import { setupPageTranslationHandlers } from "./page-translation"
 import { setupPdfReaderHandoff } from "./pdf-reader-handoff"
+import { joinPopupModeSwitch, setupPopupModeSwitchHandler } from "./popup-mode-switch"
 import { proxyFetch } from "./proxy-fetch"
 import { setupSelectionToolbarHiddenUntilReload } from "./selection-toolbar-hidden"
 import { setupSidePanelMessageHandler, syncSidePanelEnabled } from "./side-panel"
@@ -77,6 +79,13 @@ export default defineBackground({
       // install time is ever recorded, and it must not be lost to a service worker dying
       // during the slower work below.
       await ensureInstalledAtRecorded()
+
+      // Before the guide tab opens below: its steps send people to the popup.
+      if (ACCOUNT_FEATURES_ENABLED && details.reason === "install") {
+        await joinPopupModeSwitch().catch((error: unknown) => {
+          log.warn("Could not draw this install's experiment arm", { error })
+        })
+      }
 
       await ensureInitializedConfig()
 
@@ -173,7 +182,8 @@ export default defineBackground({
     })
 
     browser.runtime.onConnect.addListener((port) => {
-      if (!dispatchBackgroundStreamPort(port) && ACCOUNT_FEATURES_ENABLED) dispatchChatPort(port)
+      if (dispatchBackgroundStreamPort(port) || !ACCOUNT_FEATURES_ENABLED) return
+      if (!dispatchMangaPort(port)) dispatchChatPort(port)
     })
     if (ACCOUNT_FEATURES_ENABLED) setupChatMessageHandlers(() => backgroundReady)
 
@@ -188,6 +198,10 @@ export default defineBackground({
 
     newUserGuide()
     setupFeatureUsedEventHandlers()
+    if (ACCOUNT_FEATURES_ENABLED) {
+      setupPopupModeSwitchHandler()
+      setupMangaHandlers()
+    }
     translationMessage()
     registerActionIconListeners()
 

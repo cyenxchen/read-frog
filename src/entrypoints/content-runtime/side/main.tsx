@@ -10,6 +10,7 @@ import ReactDOM from "react-dom/client"
 import { createShadowRootUi } from "#imports"
 import { ThemeProvider } from "@/components/providers/theme-provider"
 import { TooltipProvider } from "@/components/ui/base-ui/tooltip"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { configAtom } from "@/utils/atoms/config"
 import { baseThemeModeAtom } from "@/utils/atoms/theme"
 import { getLocalConfig } from "@/utils/config/storage"
@@ -27,6 +28,7 @@ import { getLocalThemeMode } from "@/utils/theme"
 import App from "./app"
 import { store } from "./atoms"
 import { bindInPagePanel } from "./in-page-panel"
+import { getMangaController } from "./manga/controller"
 
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
@@ -126,4 +128,5 @@ export async function runSideContent(ctx: ContentScriptContext) {
 
   ui.mount()
   ctx.onInvalidated(keepShadowHostRendered(ui.shadowHost))
+  if (ACCOUNT_FEATURES_ENABLED) ctx.onInvalidated(() => getMangaController().dispose())
 }

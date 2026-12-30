@@ -10,6 +10,7 @@ import { isSidePanelEnabled } from "@/utils/side-panel"
 import { popupHost } from "../../host"
 import { DifficultWordsTile, useDifficultWordsScan } from "./difficult-words-tile"
 import { FileTranslationTile } from "./file-translation-tile"
+import { MangaTile, useMangaTab } from "./manga-tile"
 import { SidePanelTile } from "./side-panel-tile"
 import { TranslationSettingsTile } from "./translation-settings-tile"
 
@@ -30,9 +31,10 @@ function usePopupWindow(): PopupWindow | null {
 }
 
 /**
- * One row of tiles under the translate button, as many columns as tiles: difficult words, File
- * Translation, the side panel and the translation settings. Simple mode takes the first three
- * away with their features; the settings stay.
+ * One row of tiles under the translate button, as many columns as tiles: manga translation on a
+ * manga site whose floating button is off, difficult words, File Translation, the side panel and
+ * the translation settings. Simple mode takes difficult words, File Translation and the side
+ * panel away with their features; the settings stay.
  */
 export function PopupTiles() {
   const config = useAtomValue(configAtom)
@@ -41,8 +43,13 @@ export function PopupTiles() {
   const { data: signedIn } = useDifficultWordsSignedIn(difficultWordsOn)
   const scan = useDifficultWordsScan(difficultWordsOn)
   const popupWindow = usePopupWindow()
+  const mangaTab = useMangaTab()
 
   const tiles: Array<{ id: string; node: ReactNode }> = []
+  // On a manga site's reading page whose floating button is off: the manga button is with it.
+  if (ACCOUNT_FEATURES_ENABLED && mangaTab.state.available && !mangaTab.state.inPage) {
+    tiles.push({ id: "manga", node: <MangaTile tab={mangaTab} /> })
+  }
   if (difficultWordsOn) {
     tiles.push({
       id: "difficultWords",
