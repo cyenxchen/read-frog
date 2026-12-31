@@ -46,6 +46,7 @@ export const FEATURES = {
   pageTranslation: switchAt("pageTranslation", "enabled"),
   "pageTranslation.hover": switchAt("pageTranslation", "node", "enabled"),
   videoSubtitles: switchAt("videoSubtitles", "enabled"),
+  manga: switchAt("manga", "enabled"),
   fileTranslation: switchAt("fileTranslation", "enabled"),
   inputTranslation: switchAt("inputTranslation", "enabled"),
   customActions: switchAt("customActions", "enabled"),
@@ -71,6 +72,7 @@ export type FeatureId = keyof typeof FEATURES
 
 const HIDDEN_FORK_FEATURES: ReadonlySet<FeatureId> = new Set([
   "fileTranslation",
+  "manga",
   "difficultWords",
   "sidePanel",
   "selectionToolbar.translate.noteSuggestion",
@@ -101,6 +103,14 @@ export const TOP_LEVEL_FEATURES = FEATURE_IDS.filter((id) => parentOf(id) === un
  */
 export function hasFeatureSwitch(id: FeatureId): boolean {
   return id !== "sidePanel" || hasSidePanel()
+}
+
+/**
+ * The top-level features simple mode lists. Manga translation is there only for an account the
+ * server lets use it: nobody else sees anything of it.
+ */
+export function listedFeatures(mangaAllowed: boolean): FeatureId[] {
+  return TOP_LEVEL_FEATURES.filter((id) => hasFeatureSwitch(id) && (id !== "manga" || mangaAllowed))
 }
 
 /**

@@ -11,6 +11,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/base-ui/command"
+import { useMangaAccess } from "@/hooks/use-manga-access"
 import { isHiddenForkSearchItem } from "@/utils/account-features/ui-policy"
 import { configAtom } from "@/utils/atoms/config"
 import { getBetaFeatureById, isBetaFeatureAvailable } from "@/utils/beta-features"
@@ -37,6 +38,7 @@ export function SettingsSearch() {
   const { pathname, search, key: locationKey } = useLocation()
   const lastHandledLocationRef = useRef<string | null>(null)
   const config = useAtomValue(configAtom)
+  const { allowed: mangaAllowed } = useMangaAccess()
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -59,6 +61,7 @@ export function SettingsSearch() {
         if (!betaFeature || !isBetaFeatureAvailable(betaFeature)) continue
       }
       if (item.gate === "pdfViewerButton" && !hasPdfViewerButton()) continue
+      if (item.gate === "manga" && !mangaAllowed) continue
       const existing = groups.get(item.pageKey)
       if (existing) {
         existing.push(item)
@@ -67,7 +70,7 @@ export function SettingsSearch() {
       }
     }
     return groups
-  }, [])
+  }, [mangaAllowed])
 
   useEffect(() => {
     const sectionId = getSectionIdFromSearch(search)

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { MangaUsage } from "@read-frog/api-contract"
+import type { MangaUsage, MangaUsagePool } from "@read-frog/api-contract"
 import type { MangaPrepareResult } from "@/utils/manga/protocol"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, screen } from "@testing-library/react"
@@ -11,6 +11,8 @@ interface Account {
   usedPages: number
   /** Let in as it was asked about, and refused a moment later. */
   refusedSince?: boolean
+  /** Not sent by a server that predates pools. */
+  pools?: MangaUsagePool[]
 }
 
 const state = vi.hoisted(() => ({
@@ -40,13 +42,14 @@ vi.mock("@/utils/auth/auth-client", async () => {
   }
 })
 
-const usageOf = (usedPages: number): MangaUsage => ({
+const usageOf = ({ usedPages, pools }: Account): MangaUsage => ({
   plan: "pro",
   limitPages: 500,
   usedPages,
   remainingPages: 500 - usedPages,
   resetAt: "2027-01-01T00:00:00.000Z",
   rate: { burst: 4, refillMs: 5_000 },
+  pools,
 })
 
 // The background answers for whoever is logged in as it is asked.
@@ -57,7 +60,7 @@ vi.mock("@/utils/message", () => ({
     if (type === "getMangaAccess")
       return (state.allowedLast = account?.allowed ?? state.allowedLast)
     if (account?.refusedSince) return { kind: "restricted" }
-    return account ? { kind: "ok", usage: usageOf(account.usedPages) } : { kind: "signedOut" }
+    return account ? { kind: "ok", usage: usageOf(account) } : { kind: "signedOut" }
   },
 }))
 
@@ -117,6 +120,51 @@ describe("manga usage", () => {
 
     await logInAs("refused")
     await vi.waitFor(() => expect(screen.queryByText("manga.usage.title")).toBeNull())
+  })
+
+  // Production, until the server that sends pools is deployed.
+  it("shows the plan's row alone for a server that sends no pools", async () => {
+    state.userId = "ada"
+    renderUsage()
+    expect(await screen.findByText("manga.usage.pools.monthly")).toBeInTheDocument()
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1)
+    expect(screen.getByText("manga.usage.remainingOf:488,500")).toBeInTheDocument()
+    expect(screen.getByText(/^manga\.usage\.resetsOn:/)).toBeInTheDocument()
+  })
+
+  it("shows each pool with its own counts and date", async () => {
+    const pool = { limitPages: 500, resetAt: null, expiresAt: null }
+    const expiresAt = "2027-01-30T00:00:00.000Z"
+    state.accounts.ada!.pools = [
+      {
+        ...pool,
+        id: "a",
+        source: "plan",
+        usedPages: 3,
+        remainingPages: 497,
+        resetAt: "2027-01-01T00:00:00.000Z",
+      },
+      { ...pool, id: "b", source: "grant", usedPages: 9, remainingPages: 491, expiresAt },
+      { ...pool, id: "c", source: "grant", usedPages: 0, remainingPages: 500, expiresAt },
+    ]
+    state.userId = "ada"
+    renderUsage()
+    await screen.findByText("manga.usage.pools.monthly")
+    const texts = (pattern: RegExp) =>
+      screen.getAllByText(pattern).map((element) => element.textContent?.split(":")[0])
+    expect(texts(/^manga\.usage\.pools\./)).toEqual([
+      "manga.usage.pools.monthly",
+      "manga.usage.pools.grant",
+      "manga.usage.pools.grant",
+    ])
+    expect(texts(/^manga\.usage\.(resets|expires)On:/)).toEqual([
+      "manga.usage.resetsOn",
+      "manga.usage.expiresOn",
+      "manga.usage.expiresOn",
+    ])
+    expect(screen.getAllByText(/^manga\.usage\.used:/).map((used) => used.textContent)).toEqual(
+      [3, 9, 0].map(usedBy),
+    )
   })
 
   it.each([

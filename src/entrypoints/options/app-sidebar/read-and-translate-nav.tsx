@@ -1,13 +1,14 @@
 import type { RoutePath } from "./nav-items"
 import { useAtomValue } from "jotai"
 import { useLocation } from "react-router"
-import { badgeCc, fileText, keyboard, world } from "@/components/icons/animated/defs"
+import { badgeCc, fileText, keyboard, manga, world } from "@/components/icons/animated/defs"
 import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
 } from "@/components/ui/base-ui/sidebar"
+import { useMangaAccess } from "@/hooks/use-manga-access"
 import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { configAtom } from "@/utils/atoms/config"
 import { isShown } from "@/utils/features"
@@ -23,6 +24,7 @@ import { isAt, NavLinkItem } from "./nav-link-item"
 export function ReadAndTranslateNav() {
   const { pathname } = useLocation()
   const config = useAtomValue(configAtom)
+  const { allowed: mangaAllowed } = useMangaAccess()
   // A page of a feature simple mode turned off leaves the sidebar with it.
   const shows = (path: RoutePath) => isShown(config, getRouteFeature(path))
 
@@ -43,6 +45,14 @@ export function ReadAndTranslateNav() {
               icon={badgeCc}
               label={i18n.t(getPageTitleKey("/video-subtitles"))}
               isActive={isAt(pathname, "/video-subtitles")}
+            />
+          )}
+          {mangaAllowed && shows("/manga") && (
+            <NavLinkItem
+              to="/manga"
+              icon={manga}
+              label={i18n.t(getPageTitleKey("/manga"))}
+              isActive={isAt(pathname, "/manga")}
             />
           )}
           {ACCOUNT_FEATURES_ENABLED && shows("/file-translation") && (

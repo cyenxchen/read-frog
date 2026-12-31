@@ -99,6 +99,19 @@ describe("the popup in a page", () => {
       { enabled: false },
       { tabId: 7, frameId: 0 },
     )
+    const mangaTab = { available: true, enabled: false, startsByItself: false }
+    vi.mocked(sendMessage).mockResolvedValue(mangaTab)
+    await expect(ask("getOwnTabMangaState", { tab, frameId: 4 })).resolves.toEqual(mangaTab)
+    expect(sendMessage).toHaveBeenLastCalledWith("getMangaTabState", undefined, {
+      tabId: 7,
+      frameId: 0,
+    })
+    await ask("setOwnTabMangaEnabled", { tab, frameId: 4 }, { enabled: true })
+    expect(sendMessage).toHaveBeenLastCalledWith(
+      "setMangaEnabled",
+      { enabled: true },
+      { tabId: 7, frameId: 0 },
+    )
     await ask("toggleOwnTabPageTranslationDiagnostics", { tab, frameId: 4 })
     expect(sendMessage).toHaveBeenLastCalledWith("togglePageTranslationDiagnostics", undefined, {
       tabId: 7,
@@ -106,5 +119,6 @@ describe("the popup in a page", () => {
     })
 
     expect(() => ask("getOwnTabDifficultWordsState", {})).toThrow("The popup's tab is unknown")
+    expect(() => ask("getOwnTabMangaState", {})).toThrow("The popup's tab is unknown")
   })
 })

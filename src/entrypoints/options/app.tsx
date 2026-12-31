@@ -34,6 +34,14 @@ const TranslationPage = lazy(() =>
 const VideoSubtitlesPage = lazy(() =>
   import("./pages/video-subtitles").then((module) => ({ default: module.VideoSubtitlesPage })),
 )
+const MangaPage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() => import("./pages/manga").then((module) => ({ default: module.MangaPage })))
+  : () => <Navigate to="/" replace />
+const MangaSitesPage = ACCOUNT_FEATURES_ENABLED
+  ? lazy(() =>
+      import("./pages/manga/sites-page").then((module) => ({ default: module.MangaSitesPage })),
+    )
+  : () => <Navigate to="/" replace />
 const FileTranslationPage = ACCOUNT_FEATURES_ENABLED
   ? lazy(() =>
       import("./pages/file-translation").then((module) => ({
@@ -84,6 +92,9 @@ const GlossaryEditorPage = lazy(() =>
     default: module.GlossaryEditorPage,
   })),
 )
+const SiteRulesPage = lazy(() =>
+  import("./pages/advanced/site-rules").then((module) => ({ default: module.SiteRulesPage })),
+)
 const SimpleModePage = lazy(() =>
   import("./pages/advanced/simple-mode").then((module) => ({ default: module.SimpleModePage })),
 )
@@ -112,6 +123,11 @@ function ShortcutsRedirect() {
 function FileTranslationRedirect() {
   const { search } = useLocation()
   return <Navigate to={{ pathname: "/file-translation", search }} replace />
+}
+/** Site rules left Page Translation for Advanced; an old link, to one of its rows too, lands there. */
+function SiteRulesRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: "/advanced/site-rules", search }} replace />
 }
 /** Sections that moved off Preferences, and the page each lives on now. */
 const MOVED_PREFERENCE_SECTIONS = new Map<string, RoutePath>([
@@ -160,11 +176,6 @@ const NeverAutoTranslateWebsitesPage = lazy(() =>
 const TranslationControlPage = lazy(() =>
   import("./pages/translation/translation-control/control-page").then((module) => ({
     default: module.TranslationControlPage,
-  })),
-)
-const SiteRulesPage = lazy(() =>
-  import("./pages/translation/translation-control/site-rules").then((module) => ({
-    default: module.SiteRulesPage,
   })),
 )
 const TranslationQueuePage = lazy(() =>
@@ -222,6 +233,7 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/custom-actions": CustomActionsPage,
   "/page-translation": TranslationPage,
   "/video-subtitles": VideoSubtitlesPage,
+  "/manga": MangaPage,
   "/floating-button": FloatingButtonPage,
   "/selection-toolbar": SelectionToolbarPage,
   "/context-menu": ContextMenuPage,
@@ -239,6 +251,7 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/gift": GiftPage,
   "/advanced/glossary": GlossaryPage,
   "/advanced/glossary/:glossaryId": GlossaryEditorPage,
+  "/advanced/site-rules": SiteRulesPage,
   "/advanced/simple-mode": SimpleModePage,
   "/advanced/other-settings": OtherSettingsPage,
   "/preference/config-backup": ConfigBackupPage,
@@ -251,13 +264,14 @@ const ROUTE_COMPONENTS: Record<RoutePath, ComponentType> = {
   "/page-translation/translation-control/auto-translate-websites": AutoTranslateWebsitesPage,
   "/page-translation/translation-control/never-auto-translate-websites":
     NeverAutoTranslateWebsitesPage,
-  "/page-translation/translation-control/site-rules": SiteRulesPage,
+  "/page-translation/translation-control/site-rules": SiteRulesRedirect,
   "/page-translation/translation-queue": TranslationQueuePage,
   "/video-subtitles/sites": SubtitlesSitesPage,
   "/video-subtitles/style": SubtitlesStylePage,
   "/video-subtitles/style/custom-css": SubtitlesCustomCssPage,
   "/video-subtitles/prompts": SubtitlesCustomPromptsPage,
   "/video-subtitles/subtitles-queue": SubtitlesQueuePage,
+  "/manga/sites": MangaSitesPage,
 }
 
 function RouteLoadingFallback() {
@@ -274,6 +288,7 @@ function RouteLoadingFallback() {
  */
 function FeatureRoute({ feature, children }: { feature: FeatureTag; children: ReactNode }) {
   const config = useAtomValue(configAtom)
+  if (!ACCOUNT_FEATURES_ENABLED && feature === "manga") return <Navigate to="/" replace />
   const off = switchedOffFeature(config, feature)
   if (off !== undefined) {
     return <Navigate to={buildSimpleModeRowLink(off)} replace />
