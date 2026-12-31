@@ -165,6 +165,7 @@ it("keeps the account-client import inventory reviewed", () => {
     "entrypoints/subtitles.content/ui/subtitles-settings-panel/components/use-ai-subtitles-row-hint.ts",
     "hooks/use-latest-blog-post-query.ts",
     "hooks/use-maimemo-connected.ts",
+    "hooks/use-manga-access.ts",
     "hooks/use-review-due-count.ts",
     "utils/auth/api-session.ts",
     "utils/auth/background-auth-client.ts",

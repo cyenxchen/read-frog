@@ -1,6 +1,7 @@
 import type { InPagePopupHostInfo } from "@/utils/in-page-popup"
 import type { onMessage } from "@/utils/message"
 import { storage } from "#imports"
+import { ACCOUNT_FEATURES_ENABLED } from "@/utils/account-features/flag"
 import { getRandomUUID } from "@/utils/crypto-polyfill"
 import { sendMessage } from "@/utils/message"
 import { getPageTranslationEnabled } from "@/utils/page-translation-state"
@@ -97,6 +98,14 @@ export function setupInPagePopupMessageHandler({
   registerMessageHandler("setOwnTabDifficultWordsEnabled", ({ sender, data }) =>
     sendMessage("setDifficultWordsEnabled", data, { tabId: senderTabId(sender), ...TOP_FRAME }),
   )
+  if (ACCOUNT_FEATURES_ENABLED) {
+    registerMessageHandler("getOwnTabMangaState", ({ sender }) =>
+      sendMessage("getMangaTabState", undefined, { tabId: senderTabId(sender), ...TOP_FRAME }),
+    )
+    registerMessageHandler("setOwnTabMangaEnabled", ({ sender, data }) =>
+      sendMessage("setMangaEnabled", data, { tabId: senderTabId(sender), ...TOP_FRAME }),
+    )
+  }
   registerMessageHandler("toggleOwnTabPageTranslationDiagnostics", ({ sender }) =>
     sendMessage("togglePageTranslationDiagnostics", undefined, {
       tabId: senderTabId(sender),

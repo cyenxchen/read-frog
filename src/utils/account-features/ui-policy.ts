@@ -45,6 +45,8 @@ export function isHiddenForkSearchItem({
     (sectionId !== undefined && HIDDEN_ACCOUNT_SECTION_IDS.has(sectionId)) ||
     (!ACCOUNT_FEATURES_ENABLED &&
       (Boolean(betaFeatureId) ||
+        route === "/manga" ||
+        route.startsWith("/manga/") ||
         route === "/pdf" ||
         route === "/ebooks" ||
         route === "/file-translation" ||

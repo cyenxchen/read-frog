@@ -30,6 +30,7 @@ import { MoreMenu } from "@/entrypoints/popup/components/more-menu"
 import { SidePanelRail } from "@/entrypoints/sidepanel/components/rail"
 import { SIDE_PANEL_TOOLS } from "@/entrypoints/sidepanel/tools"
 import { configAtom } from "@/utils/atoms/config"
+import { lastMangaAccessAtom } from "@/utils/atoms/manga-access"
 import * as blog from "@/utils/blog"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
 import { CUSTOM_ACTION_NOTEBASE_SECTION_ID } from "@/utils/navigation"
@@ -159,6 +160,7 @@ function mount(element: ReactNode, cachedPostType?: string) {
     providersConfig: [],
     uiLanguage: "en",
   })
+  store.set(lastMangaAccessAtom, true)
   store.set(commandPaletteOpenAtom, true)
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -326,6 +328,7 @@ it("hides retired fork features from settings search", () => {
     providersConfig: [],
     uiLanguage: "en",
   })
+  store.set(lastMangaAccessAtom, true)
   store.set(commandPaletteOpenAtom, true)
 
   render(
@@ -453,4 +456,13 @@ it("does not fetch the official blog or read its notification state on a cold st
   )
   expect(fetchPost).not.toHaveBeenCalled()
   expect(readDate).not.toHaveBeenCalled()
+})
+
+it("keeps local translation navigation without requesting manga access", () => {
+  mount(<ReadAndTranslateNav />)
+  expect.soft(screen.queryByText("options.manga.title")).not.toBeInTheDocument()
+  expect.soft(clients[0]!.getQueryCache().findAll({ queryKey: ["mangaAccess"] })).toHaveLength(0)
+  for (const name of ["translation", "videoSubtitles", "inputTranslation"]) {
+    expect(screen.getByText(`options.${name}.title`)).toBeVisible()
+  }
 })
