@@ -71,4 +71,10 @@ export function setupFeatureUsedEventHandlers(): void {
     const analytics = await import("./analytics")
     await analytics.captureDifficultWordsLevelEventInBackground(message.data)
   })
+
+  onMessage("trackTranslationModeChangedEvent", async (message) => {
+    if (!ANALYTICS_ENABLED) return
+    const analytics = await import("./analytics")
+    await analytics.captureTranslationModeChangedInBackground(message.data)
+  })
 }
